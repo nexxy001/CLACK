@@ -1,0 +1,10 @@
+{
+  "name": "@clack/demo-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLACK demo agent using MCP and x402 (placeholder)",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:"
+  }
+}

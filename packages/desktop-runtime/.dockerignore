@@ -1,0 +1,4 @@
+*
+!docker
+!src
+!scripts/gocryptfs-check.ts

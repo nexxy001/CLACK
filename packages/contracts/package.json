@@ -1,0 +1,7 @@
+{
+  "name": "@clack/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLACK Foundry contracts for Base (placeholder)",
+  "type": "module"
+}

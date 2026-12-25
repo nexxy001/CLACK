@@ -1,0 +1,10 @@
+{
+  "name": "@clack/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLACK control plane API and MCP server (placeholder, Phase 2)",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:"
+  }
+}

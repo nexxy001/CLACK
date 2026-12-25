@@ -1,0 +1,40 @@
+# CLACK desktop: Xvfb + Openbox + Chromium + x11vnc + websockify + control daemon.
+# Runs as uid 1000 with no Linux capabilities and a read-only root filesystem.
+FROM node:24-trixie-slim AS node
+
+FROM debian:trixie-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates chromium curl dbus-x11 fonts-dejavu-core fonts-liberation \
+      fonts-noto-color-emoji openbox procps python3 scrot tini util-linux \
+      webp websockify x11-utils x11vnc xdotool xterm xvfb \
+ && rm -rf /var/lib/apt/lists/*
+
+# The daemon has no npm dependencies; Node strips its TypeScript types directly.
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+
+RUN groupadd --gid 1000 desktop \
+ && useradd --uid 1000 --gid 1000 --home-dir /data/home --no-create-home --shell /bin/bash desktop \
+ && install -d -o desktop -g desktop -m 0700 /data /run/clack
+
+COPY docker/chromium-policies/ /etc/chromium/policies/managed/
+COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/clack-entrypoint
+COPY src/protocol.ts /opt/clack/src/protocol.ts
+COPY src/daemon/ /opt/clack/src/daemon/
+RUN echo '{"type":"module"}' > /opt/clack/package.json
+
+ENV DISPLAY=:99 HOME=/data/home LANG=C.UTF-8 \
+    CLACK_SCREEN_WIDTH=1280 CLACK_SCREEN_HEIGHT=800 CLACK_CHROMIUM_SANDBOX=userns
+
+USER desktop
+WORKDIR /data
+VOLUME /data
+
+# 7070 control daemon (bearer token), 6080 websockify (VNC password).
+EXPOSE 7070 6080
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=4 \
+  CMD curl -fsS http://127.0.0.1:7070/healthz || exit 1
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/clack-entrypoint"]

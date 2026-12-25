@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local desktop storage, snapshots and smoke output
+.clack-data/
+.smoke-output/
+
+# Foundry
+packages/contracts/out/
+packages/contracts/cache/
+packages/contracts/broadcast/

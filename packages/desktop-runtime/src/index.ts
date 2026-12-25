@@ -1,0 +1,13 @@
+export { loadRuntimeConfig, parseMasterKey } from "./config.ts";
+export type { DesktopResources, EncryptionMode, RuntimeConfig } from "./config.ts";
+export { DesktopControlClient } from "./control-client.ts";
+export { DockerRuntimeDriver, type DockerDriverOptions } from "./docker-driver.ts";
+export type * from "./driver.ts";
+export { RuntimeError, type RuntimeErrorCode } from "./errors.ts";
+export { KeyManager, type AgentScope, type MasterKeyProvider } from "./keys.ts";
+export { LeaseReaper, type Lease, type LeaseStore, type SweepResult } from "./leases.ts";
+export type * from "./protocol.ts";
+export { SnapshotManager, type SnapshotInfo } from "./snapshots.ts";
+export type { StorageBackend } from "./storage/backend.ts";
+export { DevLocalStorage } from "./storage/dev-local.ts";
+export { GocryptfsStorage } from "./storage/gocryptfs.ts";

@@ -1,0 +1,7 @@
+{
+  "name": "@clack/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLACK dashboard and live desktop viewer (placeholder)",
+  "type": "module"
+}

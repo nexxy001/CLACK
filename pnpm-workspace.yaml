@@ -1,0 +1,25 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+catalog:
+  # Stay on MCP SDK v1: @x402/mcp depends on ^1.32.0 and does not support v2.
+  "@modelcontextprotocol/sdk": ^1.32.0
+  "@types/node": ^24.19.5
+  tsx: ^4.23.16
+  typescript: ^7.1.2
+  vitest: ^5.1.2
+  zod: ^4.6.6
+
+# Also hold transitive consumers on v1.
+overrides:
+  "@modelcontextprotocol/sdk": ^1.32.0
+
+onlyBuiltDependencies:
+  - esbuild
+
+# Optional native speed-ups for ssh2 (dockerode over SSH); not used here.
+ignoredBuiltDependencies:
+  - cpu-features
+  - protobufjs
+  - ssh2

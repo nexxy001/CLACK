@@ -1,0 +1,30 @@
+{
+  "name": "@clack/desktop-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLACK persistent Linux desktop image, runtime driver, encrypted storage and snapshots",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "image:build": "docker build -f Dockerfile.desktop -t clack/desktop:dev .",
+    "smoke": "tsx scripts/smoke.ts",
+    "check:gocryptfs": "docker build -q -f scripts/gocryptfs-check.Dockerfile -t clack/gocryptfs-check:dev . && docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined clack/gocryptfs-check:dev"
+  },
+  "dependencies": {
+    "dockerode": "^5.0.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/dockerode": "^4.0.2",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
