@@ -2,6 +2,10 @@
   "name": "@clack/contracts",
   "version": "0.1.0",
   "private": true,
-  "description": "CLACK Foundry contracts for Base (placeholder)",
-  "type": "module"
+  "description": "CLACK contracts for Base: billing registry and fee burn router",
+  "type": "module",
+  "devDependencies": {
+    "@openzeppelin/contracts": "^5.4.0",
+    "forge-std": "github:foundry-rs/forge-std#v1.11.0"
+  }
 }
