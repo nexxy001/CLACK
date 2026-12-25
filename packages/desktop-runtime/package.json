@@ -5,7 +5,7 @@
   "description": "CLACK persistent Linux desktop image, runtime driver, encrypted storage and snapshots",
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "@clack/source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" }
   },
   "files": ["dist"],
   "scripts": {

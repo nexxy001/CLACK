@@ -2,9 +2,41 @@
   "name": "@clack/api",
   "version": "0.1.0",
   "private": true,
-  "description": "CLACK control plane API and MCP server (placeholder, Phase 2)",
+  "description": "CLACK control plane: desktop leases, x402 billing, live view and MCP server",
   "type": "module",
+  "scripts": {
+    "dev": "tsx watch --conditions=@clack/source src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "token": "tsx --conditions=@clack/source scripts/token.ts",
+    "smoke": "tsx --conditions=@clack/source scripts/smoke.ts"
+  },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "catalog:"
+    "@clack/desktop-runtime": "workspace:*",
+    "@fastify/cors": "^11.1.0",
+    "@fastify/rate-limit": "^11.3.1",
+    "@modelcontextprotocol/sdk": "catalog:",
+    "@x402/core": "^2.35.0",
+    "@x402/evm": "^2.35.0",
+    "@x402/mcp": "^2.35.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "viem": "^2.58.15",
+    "ws": "^8.23.4",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

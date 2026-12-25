@@ -10,6 +10,11 @@
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
+    "env:init": "node scripts/setup-env.mjs",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "api:dev": "pnpm --filter @clack/api run dev",
+    "api:smoke": "pnpm --filter @clack/api run smoke",
     "desktop:build": "pnpm --filter @clack/desktop-runtime run image:build",
     "desktop:smoke": "pnpm --filter @clack/desktop-runtime run smoke"
   }

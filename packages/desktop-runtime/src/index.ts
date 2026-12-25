@@ -6,6 +6,7 @@ export type * from "./driver.ts";
 export { RuntimeError, type RuntimeErrorCode } from "./errors.ts";
 export { KeyManager, type AgentScope, type MasterKeyProvider } from "./keys.ts";
 export { LeaseReaper, type Lease, type LeaseStore, type SweepResult } from "./leases.ts";
+export { KeyedMutex } from "./mutex.ts";
 export type * from "./protocol.ts";
 export { SnapshotManager, type SnapshotInfo } from "./snapshots.ts";
 export type { StorageBackend } from "./storage/backend.ts";

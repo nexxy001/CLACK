@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "noEmit": true, "declaration": false, "customConditions": ["@clack/source"] },
+  "include": ["src", "test", "scripts"]
+}
