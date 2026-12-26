@@ -59,7 +59,7 @@ export function LiveView({ connect, interactive }: { connect: () => Promise<stri
 
   return (
     <div
-      className={`relative aspect-[1280/800] w-full overflow-hidden rounded-xl bg-slate-100 ring-2 ${interactive ? "ring-human-button" : "ring-line"}`}
+      className={`relative aspect-[1280/800] w-full overflow-hidden rounded-lg bg-panel ${interactive ? "ring-3 ring-human-button" : "ring-1 ring-ink/15"}`}
     >
       <div ref={box} className="absolute inset-0" />
       {!connected && (

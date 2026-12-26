@@ -1,17 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ground: #f5f8ff;
   --color-panel: #ffffff;
-  --color-line: #e2e8f0;
-  --color-ink: #0f172a;
-  --color-muted: #56637a;
+  --color-surface: #f6f8fc;
+  --color-line: #e1e6ef;
+  --color-ink: #0b0f19;
+  --color-muted: #566074;
 
-  /* Base blue, and the two tints behind icons, badges and hovers. */
   --color-accent: #0052ff;
-  --color-accent-strong: #0043d1;
-  --color-tint: #eff6ff;
-  --color-tint-strong: #dbeafe;
+  --color-accent-strong: #0040cc;
 
   --color-good: #166534;
   --color-good-tint: #dcfce7;
@@ -22,11 +19,11 @@
   --color-bad: #b42318;
   --color-bad-tint: #fef2f2;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.03), 0 4px 16px rgb(0 82 255 / 0.03);
+  --tracking-display: -0.03em;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -34,9 +31,19 @@
   color-scheme: light;
 }
 body {
-  min-height: 100vh;
-  background: linear-gradient(#eaf2ff, #f8fafc 32rem) no-repeat #f8fafc;
+  background: var(--color-panel);
   color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+/* Plus Jakarta Sans sets its word spaces very tight. */
+:not(pre, code) {
+  word-spacing: 0.07em;
+}
+h1,
+h2,
+h3 {
+  font-weight: 650;
+  letter-spacing: var(--tracking-display);
 }
 :focus-visible {
   outline: 2px solid var(--color-accent);

@@ -3,20 +3,21 @@ import { useCallback, useState } from "react";
 import { dollars, networkName, short } from "../lib/format.ts";
 import { useApiUrl, usePolling } from "../lib/hooks.tsx";
 import { fetchPricing } from "../lib/rent.ts";
-import { Icon } from "./icons.tsx";
-import { Button, cardClass, ExternalLink, PageTitle, Problem, Waiting } from "./ui.tsx";
+import { Button, Container, ExternalLink, PageTitle, Problem, Section, Waiting } from "./ui.tsx";
 
-function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
-  return (
-    <section className={`${cardClass} p-5 sm:p-7`}>
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-tint font-semibold text-accent">{number}</span>
-        <h2 className="text-lg font-semibold">{title}</h2>
-      </div>
-      <div className="mt-3 space-y-4 text-muted">{children}</div>
-    </section>
-  );
-}
+const Step = ({ number, title, children }: { number: number; title: string; children: React.ReactNode }) => (
+  <Section
+    rule
+    title={
+      <>
+        <span className="mb-1 block normal-nums text-accent">{number}</span>
+        {title}
+      </>
+    }
+  >
+    <div className="space-y-5 text-muted">{children}</div>
+  </Section>
+);
 
 function Snippet({ name, code }: { name: string; code: string }) {
   const [copied, setCopied] = useState<"yes" | "no">();
@@ -26,15 +27,14 @@ function Snippet({ name, code }: { name: string; code: string }) {
     setTimeout(() => setCopied(undefined), 2000);
   };
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-ground">
-      <div className="flex items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-4 text-sm">
-        <span>{name}</span>
-        <Button onClick={copy} aria-live="polite">
-          <Icon name={copied === "yes" ? "check" : "copy"} className="size-4" />
+    <div className="rounded-lg bg-surface">
+      <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 pr-2.5 pl-5 text-sm">
+        <span className="font-semibold text-ink">{name}</span>
+        <Button kind="ink" size="small" onClick={copy} aria-live="polite">
           {copied === "yes" ? "Copied" : copied === "no" ? "Select and copy by hand" : "Copy"}
         </Button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink">{code}</pre>
+      <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed text-ink">{code}</pre>
     </div>
   );
 }
@@ -65,9 +65,11 @@ curl -X POST ${api}/v1/desktops/$DESKTOP_ID/actions/shell \\
   -H "content-type: application/json" \\
   -d '{"command":"echo hello > /data/home/hello.txt"}'`;
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageTitle title="Connect your agent">Two copy-and-paste steps give your AI agent its own desktop.</PageTitle>
-      <Problem>{error?.message}</Problem>
+    <>
+      <Container className="space-y-6 py-12 sm:py-16">
+        <PageTitle title="Connect your agent">Two copy-and-paste steps give your AI agent its own desktop.</PageTitle>
+        <Problem>{error?.message}</Problem>
+      </Container>
       <Step number={1} title="Add CLACK to your agent">
         <p>
           Paste this into your agent&apos;s MCP settings. Replace <code className="text-sm">YOUR_ACCESS_TOKEN</code> with the token you get in step 2.
@@ -91,9 +93,9 @@ curl -X POST ${api}/v1/desktops/$DESKTOP_ID/actions/shell \\
         {pricing ? (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm text-ink tabular-nums">
+              <table className="w-full text-ink max-sm:text-sm">
                 <thead>
-                  <tr className="text-left text-muted">
+                  <tr className="text-left text-sm text-muted">
                     <th className="pr-3 pb-3 font-normal">You hold</th>
                     <th className="pr-3 pb-3 font-normal">Discount</th>
                     <th className="pr-3 pb-3 font-normal">Per hour</th>
@@ -103,12 +105,12 @@ curl -X POST ${api}/v1/desktops/$DESKTOP_ID/actions/shell \\
                 <tbody>
                   {pricing.holderDiscounts.tiers.map((tier) => (
                     <tr key={tier.minBalance} className="border-t border-line">
-                      <td className="py-3 pr-3 font-medium">{tier.minBalance === 0 ? "None" : `${tier.minBalance.toLocaleString("en-US")}+`}</td>
-                      <td className="py-3 pr-3">
-                        {tier.discountPercent ? <span className="rounded-full bg-tint px-2.5 py-1 font-medium whitespace-nowrap text-accent">{tier.discountPercent}% off</span> : "–"}
+                      <td className="py-4 pr-3 font-semibold">{tier.minBalance === 0 ? "None" : `${tier.minBalance.toLocaleString("en-US")}+`}</td>
+                      <td className="py-4 pr-3">
+                        {tier.discountPercent ? <span className="font-semibold whitespace-nowrap text-accent">{tier.discountPercent}% off</span> : "–"}
                       </td>
-                      <td className="py-3 pr-3">{dollars(tier.hourlyUsd)}</td>
-                      <td className="py-3">{tier.maxDesktops}</td>
+                      <td className="py-4 pr-3">{dollars(tier.hourlyUsd)}</td>
+                      <td className="py-4">{tier.maxDesktops}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -118,7 +120,7 @@ curl -X POST ${api}/v1/desktops/$DESKTOP_ID/actions/shell \\
               {pricing.holderDiscounts.tokenAddress ? (
                 <>
                   Pay in {pricing.tokens.map((t) => t.symbol).join(", ")}. $CLACK token{" "}
-                  <span className="font-mono text-xs" title={pricing.holderDiscounts.tokenAddress}>{short(pricing.holderDiscounts.tokenAddress)}</span>
+                  <span title={pricing.holderDiscounts.tokenAddress}>{short(pricing.holderDiscounts.tokenAddress)}</span>
                 </>
               ) : (
                 "$CLACK is not set up on this server yet, so discounts don't apply for now."
@@ -129,12 +131,13 @@ curl -X POST ${api}/v1/desktops/$DESKTOP_ID/actions/shell \\
           <Waiting failed={!!error} />
         )}
       </Step>
-      <p className="flex flex-wrap gap-x-6 gap-y-2 px-1 text-sm text-muted">
-        For developers:
+      <Section rule title="For developers">
+        <p className="flex flex-wrap gap-x-8 gap-y-2">
         <ExternalLink href={`${api}/openapi.json`}>/openapi.json</ExternalLink>
         <ExternalLink href={`${api}/llms.txt`}>/llms.txt</ExternalLink>
         <ExternalLink href={`${api}/v1/pricing`}>/v1/pricing</ExternalLink>
-      </p>
-    </div>
+        </p>
+      </Section>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { fetchPricing } from "./rent.ts";
 import { parseSession, sessionText, subscribe, ticket, type Session } from "./session.ts";
 
 const ApiUrl = createContext("");
@@ -50,6 +51,11 @@ export function usePolling<T>(query: (() => Promise<T>) | undefined, ms: number)
   }, [query, ms]);
   const refresh = useCallback(() => run.current(), []);
   return { ...state, refresh };
+}
+
+export function usePricing() {
+  const api = useApiUrl();
+  return usePolling(useCallback(() => fetchPricing(api), [api]), 60_000).data;
 }
 
 export function useNow(ms = 1000): number {

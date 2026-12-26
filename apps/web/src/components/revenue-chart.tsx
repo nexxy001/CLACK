@@ -29,11 +29,11 @@ export function RevenueChart({ hourly }: { hourly: Stats["revenue"]["hourly"] })
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
             onBlur={() => setActive(undefined)}
-            className={`flex flex-1 cursor-default items-end px-px ${active === i ? "bg-tint" : ""}`}
+            className={`flex flex-1 cursor-default items-end px-px ${active === i ? "bg-surface" : ""}`}
           >
             {(values[i] ?? 0) > 0 && (
               <span
-                className="mx-auto w-full max-w-6 rounded-t bg-accent"
+                className="mx-auto w-full max-w-6 bg-accent"
                 style={{ height: `max(2px, ${((values[i] ?? 0) / max) * 100}%)` }}
               />
             )}

@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { short } from "../lib/format.ts";
 import { useSession } from "../lib/hooks.tsx";
 import { saveSession } from "../lib/session.ts";
-import { Icon } from "./icons.tsx";
 import { SignInForm } from "./sign-in.tsx";
-import { Button, cardClass } from "./ui.tsx";
+import { Button } from "./ui.tsx";
 
 export function WalletMenu() {
   const session = useSession();
@@ -38,19 +37,18 @@ export function WalletMenu() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-xl border border-tint-strong bg-tint px-3.5 py-2 text-sm font-medium text-accent transition-colors hover:bg-tint-strong"
+        className="flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold transition-colors hover:border-ink"
       >
-        <Icon name="wallet" />
         {wallet ? "Wallet" : "Connect wallet"}
-        <Icon name="chevron" className="size-4" />
+        <svg aria-hidden viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-2.5"><path d="m1 1 4 4 4-4" /></svg>
       </button>
       {open && (
-        <div className={`${cardClass} absolute right-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] p-5 shadow-lg`}>
+        <div className={"absolute right-0 z-20 mt-2 w-[min(22rem,calc(100vw-2.5rem))] rounded-lg border border-line bg-panel p-5 shadow-[0_16px_40px_-12px_rgb(11_15_25/0.2)]"}>
           {wallet ? (
             <div className="flex items-center justify-between gap-3">
               <div className="text-sm">
-                <p className="font-medium">Connected</p>
-                <p className="font-mono text-xs text-muted" title={wallet}>{short(wallet)}</p>
+                <p className="font-semibold">Connected</p>
+                <p className="text-muted" title={wallet}>{short(wallet)}</p>
               </div>
               <Button onClick={() => saveSession(undefined)}>Sign out</Button>
             </div>

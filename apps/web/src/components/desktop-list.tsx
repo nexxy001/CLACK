@@ -3,31 +3,27 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { call, type Desktop } from "../lib/api.ts";
 import { desktopName, remaining, short } from "../lib/format.ts";
-import { useApiUrl, useNow, usePolling, useSession } from "../lib/hooks.tsx";
+import { useApiUrl, useNow, usePolling, usePricing, useSession } from "../lib/hooks.tsx";
 import type { Session } from "../lib/session.ts";
-import { IconTile } from "./icons.tsx";
 import { RentButton } from "./rent-button.tsx";
-import { SignIn } from "./sign-in.tsx";
-import { buttonClass, PageTitle, Pill, Problem, Waiting, type Tone } from "./ui.tsx";
+import { EmptyScreen } from "./screen.tsx";
+import { SignInForm } from "./sign-in.tsx";
+import { Band, buttonClass, Container, linkClass, PageTitle, Pill, Problem, Waiting, type Tone } from "./ui.tsx";
 
 export function DesktopsPage() {
   const session = useSession();
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
+    <>
+      <Container className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 py-12 sm:py-16">
         <PageTitle title="Your desktops">Open one to watch your agent work, or step in yourself.</PageTitle>
         {session && <RentButton />}
-      </div>
-      {session ? (
-        <DesktopCards session={session} />
-      ) : (
-        session === undefined && (
-          <SignIn title="Connect your wallet">
-            <p>Your desktops belong to your wallet. Connect it to see them or to rent a new one.</p>
-          </SignIn>
-        )
-      )}
-    </div>
+      </Container>
+      <Band>
+        <Container className="py-10 sm:py-14">
+          <MyDesktops />
+        </Container>
+      </Band>
+    </>
   );
 }
 
@@ -51,7 +47,32 @@ export function describe(desktop: Desktop, left: string | undefined): { tone: To
   }
 }
 
-export function DesktopCards({ session }: { session: Session }) {
+/** `heading` goes above the list. The invitations have their own. */
+export function MyDesktops({ heading }: { heading?: React.ReactNode }) {
+  const session = useSession();
+  if (session === null) return <div className="min-h-64" />;
+  if (session) return <Rows session={session} heading={heading} />;
+  return (
+    <Invitation title="Connect your wallet to see your desktops.">
+      <SignInForm />
+    </Invitation>
+  );
+}
+
+function Invitation({ title, children }: { title: string; children: React.ReactNode }) {
+  const pricing = usePricing();
+  return (
+    <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div className="max-w-md">
+        <h2 className="mb-4 text-3xl leading-tight text-balance sm:text-4xl sm:leading-[1.1]">{title}</h2>
+        {children}
+      </div>
+      <EmptyScreen pricing={pricing} />
+    </div>
+  );
+}
+
+function Rows({ session, heading }: { session: Session; heading: React.ReactNode }) {
   const api = useApiUrl();
   const now = useNow();
   const list = useMemo(
@@ -60,39 +81,35 @@ export function DesktopCards({ session }: { session: Session }) {
   );
   const { data, error } = usePolling(list, 5000);
   return (
-    <div className="space-y-4">
+    <div>
+      {data?.desktops.length !== 0 && heading}
       <Problem>{error?.message}</Problem>
       {!data ? (
         !error && <Waiting failed={false} />
       ) : data.desktops.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-tint-strong bg-panel px-6 py-10 text-center">
-          <p className="font-medium">No desktops yet</p>
-          <p className="mt-1 text-sm text-muted">
-            Rent one above, or{" "}
-            <Link href="/quickstart" className="text-accent underline-offset-4 hover:underline">
-              connect your agent
-            </Link>{" "}
+        <Invitation title="Your first desktop is a click away.">
+          <p className="text-muted">
+            Rent one above. Or{" "}
+            <Link href="/quickstart" className={linkClass}>connect your agent</Link>{" "}
             and let it rent its own.
           </p>
-        </div>
+        </Invitation>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line border-y border-line">
           {data.desktops.map((desktop) => {
             const left = remaining(desktop.leaseExpiresAt, now);
             const { tone, label } = describe(desktop, left);
             return (
-              <li
-                key={desktop.id}
-                className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-tint-strong sm:px-5"
-              >
-                <IconTile name="desktop" />
-                <div className="mr-auto min-w-0">
-                  <p className="font-medium">{desktopName(desktop.id)}</p>
-                  <p className="font-mono text-xs text-muted" title={desktop.id}>{short(desktop.id)}</p>
+              <li key={desktop.id} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-4 py-6 lg:grid-cols-4 lg:gap-x-0">
+                <div>
+                  <p className="text-xl font-semibold tracking-display">{desktopName(desktop.id)}</p>
+                  <p className="text-xs text-muted" title={desktop.id}>{short(desktop.id)}</p>
                 </div>
-                <Pill tone={tone}>{label}</Pill>
-                <p className="text-sm text-muted tabular-nums sm:min-w-28 sm:text-right">{left ? `${left} left` : "No time left"}</p>
-                <Link href={`/desktops/${desktop.id}`} className={`${buttonClass()} max-sm:w-full`}>
+                <div className="justify-self-end lg:justify-self-start lg:pl-8">
+                  <Pill tone={tone}>{label}</Pill>
+                </div>
+                <p className="text-xl font-semibold tracking-display lg:pl-8">{left ? `${left} left` : "No time left"}</p>
+                <Link href={`/desktops/${desktop.id}`} className={`${buttonClass({ kind: "ink" })} justify-self-end`}>
                   Open desktop
                 </Link>
               </li>

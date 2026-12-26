@@ -1,15 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiFailure, call, type Desktop, type Pricing } from "../lib/api.ts";
+import { ApiFailure, call, type Desktop } from "../lib/api.ts";
 import { desktopName, dollars, remaining, short } from "../lib/format.ts";
-import { useApiUrl, useNow, usePolling, useSession, useTask, useTicket } from "../lib/hooks.tsx";
-import { fetchPricing, rentHour } from "../lib/rent.ts";
+import { useApiUrl, useNow, usePolling, usePricing, useSession, useTask, useTicket } from "../lib/hooks.tsx";
+import { rentHour } from "../lib/rent.ts";
 import { saveTicket, takeTicketFromUrl, type Session } from "../lib/session.ts";
 import { describe } from "./desktop-list.tsx";
 import { LiveView } from "./live-view.tsx";
 import { SignIn } from "./sign-in.tsx";
 import { Snapshots } from "./snapshots.tsx";
-import { Button, cardClass, Panel, Pill, Problem } from "./ui.tsx";
+import { Band, Block, Button, Container, Pill, Problem, Waiting } from "./ui.tsx";
 
 export function Console({ id }: { id: string }) {
   const api = useApiUrl();
@@ -40,15 +40,20 @@ export function Console({ id }: { id: string }) {
   if (!ready || session === null) return null;
   if (!token || (expired && !ticket)) {
     return (
-      <SignIn title="This link has expired">
-        <p>Ask your agent for a new link, or connect the wallet that owns this desktop.</p>
-      </SignIn>
+      <Container className="py-12 sm:py-16">
+        <SignIn title="This link has expired">
+          <p>Ask your agent for a new link, or connect the wallet that owns this desktop.</p>
+        </SignIn>
+      </Container>
     );
   }
-  if (!desktop) return error ? <Problem>{error.message}</Problem> : <p className="text-muted">Loading…</p>;
+  if (!desktop) return <Container className="py-12">{error ? <Problem>{error.message}</Problem> : <Waiting failed={false} />}</Container>;
   const owner = session?.wallet === desktop.ownerWallet ? session : undefined;
   return <View desktop={desktop} token={token} viaTicket={!!ticket} owner={owner} stale={error} refresh={refresh} />;
 }
+
+/** As large as fits, so that the screen and its buttons are visible together. */
+const column = "mx-auto max-w-6xl px-5 sm:px-8 md:max-w-[min(72rem,max(46rem,calc((100dvh-17rem)*1.6)))]";
 
 function View(props: {
   desktop: Desktop;
@@ -81,22 +86,21 @@ function View(props: {
 
   const { tone, label } = describe(desktop, leaseLeft);
   return (
-    <div className="space-y-5">
-      <div className={`${cardClass} p-4 sm:p-6`}>
-        {/* As large as fits, so that the screen and its buttons are visible together. */}
-        <div className="mx-auto space-y-4 md:max-w-[max(36rem,calc((100dvh-20rem)*1.6))]">
+    <>
+      <Band>
+        <div className={`${column} space-y-5 py-6`}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <h1 className="text-xl font-semibold sm:text-2xl" title={id}>{desktopName(id)}</h1>
+            <h1 className="text-3xl" title={id}>{desktopName(id)}</h1>
             <span aria-live="polite">
               <Pill tone={tone}>{label}</Pill>
             </span>
             <div className="ml-auto max-sm:w-full">
               {human ? (
-                <Button kind="human" size="large" className="max-sm:w-full" disabled={!!task.busy} onClick={() => setControl("AGENT_CONTROL")}>
+                <Button kind="human" className="px-7 text-base max-sm:w-full" disabled={!!task.busy} onClick={() => setControl("AGENT_CONTROL")}>
                   {task.busy ? "Handing back…" : "Hand Back to Agent"}
                 </Button>
               ) : (
-                <Button kind="primary" size="large" className="max-sm:w-full" disabled={!running || !!task.busy} onClick={() => setControl("HUMAN_CONTROL")}>
+                <Button kind="primary" className="px-7 text-base max-sm:w-full" disabled={!running || !!task.busy} onClick={() => setControl("HUMAN_CONTROL")}>
                   {task.busy ? "Waiting for your agent…" : "Take Control"}
                 </Button>
               )}
@@ -104,22 +108,22 @@ function View(props: {
           </div>
           <Problem>{task.error ?? stale?.message}</Problem>
           {human && desktop.control.reason && (
-            <p className="rounded-xl bg-human-tint px-4 py-3 text-sm text-human">
+            <p className="border-l-2 border-human-button bg-human-tint px-4 py-3 text-human">
               Your agent asks: <strong>{desktop.control.reason}</strong>
             </p>
           )}
           {running ? (
             <>
               <LiveView connect={connect} interactive={human} />
-              <p className="text-center text-sm text-muted">
+              <p className="text-sm text-muted">
                 {human
                   ? "Your mouse and keyboard work in the desktop. Your agent waits until you hand it back."
                   : "You're watching live. Take control to sign in somewhere or enter a 2FA code."}
               </p>
             </>
           ) : (
-            <div className="grid aspect-[1280/800] max-h-80 w-full place-items-center rounded-xl bg-tint p-6 text-center">
-              <p className="max-w-md">
+            <div className="flex aspect-[1280/800] max-h-96 w-full items-end rounded-lg border border-line bg-panel p-6 sm:p-8">
+              <p className="max-w-md text-2xl leading-snug font-semibold tracking-display text-balance">
                 {["deleted", "failed"].includes(desktop.status)
                   ? "This desktop is no longer available."
                   : leaseLeft
@@ -129,19 +133,23 @@ function View(props: {
             </div>
           )}
         </div>
-      </div>
+      </Band>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Lease desktop={desktop} left={leaseLeft} owner={owner} refresh={refresh} />
-        {owner ? (
-          <Snapshots desktopId={id} token={owner.accessToken} running={running} humanControl={human} />
-        ) : (
-          <SignIn title="Is this your desktop?">
-            <p>Connect the wallet that rented it to add time or save snapshots.</p>
-          </SignIn>
-        )}
+      <div className={`${column} grid gap-y-10 py-10 max-lg:divide-y max-lg:divide-line lg:grid-cols-2 lg:divide-x lg:divide-line`}>
+        <div className="max-lg:pb-10 lg:pr-10">
+          <Lease desktop={desktop} left={leaseLeft} owner={owner} refresh={refresh} />
+        </div>
+        <div className="min-w-0 lg:pl-10">
+          {owner ? (
+            <Snapshots desktopId={id} token={owner.accessToken} running={running} humanControl={human} />
+          ) : (
+            <SignIn title="Is this your desktop?">
+              <p>Connect the wallet that rented it to add time or save snapshots.</p>
+            </SignIn>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -149,15 +157,15 @@ function Lease(props: { desktop: Desktop; left: string | undefined; owner: Sessi
   const { desktop, left, owner, refresh } = props;
   const api = useApiUrl();
   const task = useTask();
-  const pricing: Pricing | undefined = usePolling(useCallback(() => fetchPricing(api), [api]), 60_000).data;
+  const pricing = usePricing();
   const gone = desktop.status === "deleted" || desktop.status === "failed";
   const ends = desktop.leaseExpiresAt && new Date(desktop.leaseExpiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return (
-    <Panel title="Lease" icon="clock">
-      <div className="space-y-5">
+    <Block title="Lease">
+      <div className="space-y-6">
         <div>
-          <p className="text-3xl font-semibold tracking-tight tabular-nums">{left ? `${left} left` : "No time left"}</p>
-          <p className="mt-1 text-sm text-muted">{left ? `Your desktop is active until ${ends}.` : gone ? "This desktop is no longer available." : "Your files and logins are kept."}</p>
+          <p className="text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{left ? `${left} left` : "No time left"}</p>
+          <p className="mt-2 text-muted">{left ? `Your desktop is active until ${ends}.` : gone ? "This desktop is no longer available." : "Your files and logins are kept."}</p>
         </div>
         <Button
           disabled={!owner || !pricing || gone || !!task.busy}
@@ -171,12 +179,12 @@ function Lease(props: { desktop: Desktop; left: string | undefined; owner: Sessi
           {task.busy ? "Adding time…" : `Add 1 hour${pricing ? ` (${pricing.paymentRequired ? dollars(pricing.hourlyUsd) : "free"})` : ""}`}
         </Button>
         <Problem>{task.error}</Problem>
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           {pricing?.paymentRequired && "Paid in USDC. $CLACK holders pay less. "}
-          Owner <span className="font-mono" title={desktop.ownerWallet}>{short(desktop.ownerWallet)}</span>
+          Owner <span title={desktop.ownerWallet}>{short(desktop.ownerWallet)}</span>
           {desktop.erc8004AgentId && `, verified agent ${short(desktop.erc8004AgentId)}`}
         </p>
       </div>
-    </Panel>
+    </Block>
   );
 }
