@@ -2,6 +2,33 @@
   "name": "@clack/web",
   "version": "0.1.0",
   "private": true,
-  "description": "CLACK dashboard and live desktop viewer (placeholder)",
-  "type": "module"
+  "description": "CLACK dashboard and live desktop console",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "start": "next start --port 3000",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@novnc/novnc": "^1.7.0",
+    "@x402/core": "^2.35.0",
+    "@x402/evm": "^2.35.0",
+    "geist": "^1.7.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "catalog:",
+    "@types/novnc__novnc": "^1.7.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
 }

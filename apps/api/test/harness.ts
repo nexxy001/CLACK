@@ -16,6 +16,7 @@ import * as schema from "../src/db/schema.ts";
 import type { Facilitator } from "../src/facilitator.ts";
 import type { ForwardStatus, TreasuryWallet } from "../src/treasury.ts";
 import { buildApp } from "../src/http/app.ts";
+import type { BillingRegistry, HeartbeatRecord, ReceiptRecord, RegistryResult } from "../src/registry.ts";
 import { createServices } from "../src/services.ts";
 
 export const TREASURY = "0x00000000000000000000000000000000000000aA";
@@ -223,6 +224,37 @@ export class FakeTreasury implements TreasuryWallet {
   }
 }
 
+/** Behaves like the contract: records once and refuses what it is told to. */
+export class FakeRegistry implements BillingRegistry {
+  readonly bindings = new Map<string, { owner: Address; agent: bigint | undefined }>();
+  readonly receipts = new Map<string, ReceiptRecord>();
+  readonly heartbeats: HeartbeatRecord[] = [];
+  refuse: (kind: string, subject: unknown) => string | undefined = () => undefined;
+  down = false;
+  /** The write succeeds, but the answer never arrives. */
+  crashAfterWrite = false;
+
+  #write(kind: string, subject: unknown, exists: boolean, write: () => void): RegistryResult {
+    if (this.down) throw new Error("rpc down");
+    if (exists) return { status: "exists" };
+    const error = this.refuse(kind, subject);
+    if (error) return { status: "refused", error };
+    write();
+    if (this.crashAfterWrite) throw new Error("connection lost");
+    return { status: "recorded", txHash: `0x${randomBytes(32).toString("hex")}` };
+  }
+  async bind(id: Hex, owner: Address, agent: bigint | undefined) {
+    return this.#write("binding", agent, this.bindings.has(id), () => this.bindings.set(id, { owner, agent }));
+  }
+  async receipt(r: ReceiptRecord) {
+    if (!this.bindings.has(r.desktopId)) throw new Error("DesktopNotBound");
+    return this.#write("receipt", r.paymentTx, this.receipts.has(r.paymentTx), () => this.receipts.set(r.paymentTx, r));
+  }
+  async heartbeat(h: HeartbeatRecord) {
+    return this.#write("heartbeat", h.erc8004AgentId, false, () => this.heartbeats.push(h));
+  }
+}
+
 export async function setup(env: Record<string, string> = {}) {
   const config = loadApiConfig({
     DATABASE_URL: "unused",
@@ -242,8 +274,9 @@ export async function setup(env: Record<string, string> = {}) {
   const chain = new FakeChain();
   const facilitator = new FakeFacilitator();
   const treasury = new FakeTreasury();
+  const registry = new FakeRegistry();
   const services = createServices({
-    config, db, driver: driver as unknown as RuntimeDriver, chain, facilitator, treasury,
+    config, db, driver: driver as unknown as RuntimeDriver, chain, facilitator, treasury, registry,
   });
   const app = await buildApp(services);
   cleanups.push(() => app.close());
@@ -288,7 +321,7 @@ export async function setup(env: Record<string, string> = {}) {
     });
     return id;
   };
-  return { config, db, driver, chain, facilitator, treasury, services, app, wallet, call, desktop };
+  return { config, db, driver, chain, facilitator, treasury, registry, services, app, wallet, call, desktop };
 }
 export type Harness = Awaited<ReturnType<typeof setup>>;
 export type Wallet = ReturnType<Harness["wallet"]>;

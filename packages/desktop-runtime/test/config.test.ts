@@ -10,17 +10,19 @@ test("defaults suit a 16 GB laptop", () => {
   expect(config.resources).toEqual({ ramMb: 1536, cpus: 1.5, pidsLimit: 1024, shmMb: 256 });
   expect(config.encryptionMode).toBe("dev-local");
   expect(config.controlAccess).toBe("loopback");
+  expect(config.controlHost).toBe("127.0.0.1");
   expect(config.chromiumSandbox).toBe("userns");
 });
 
 test("reads overrides and treats empty values as unset", () => {
   const config = loadRuntimeConfig(
-    { ...base, DESKTOP_RAM_MB: "4096", DESKTOP_CPUS: "2", CLACK_DESKTOP_IMAGE: "" },
+    { ...base, DESKTOP_RAM_MB: "4096", DESKTOP_CPUS: "2", CLACK_DESKTOP_IMAGE: "", DESKTOP_CONTROL_HOST: "host.docker.internal" },
     "linux",
   );
   expect(config.resources).toMatchObject({ ramMb: 4096, cpus: 2 });
   expect(config.image).toBe("clack/desktop:dev");
   expect(config.controlAccess).toBe("network");
+  expect(config.controlHost).toBe("host.docker.internal");
 });
 
 test("production requires gocryptfs", () => {

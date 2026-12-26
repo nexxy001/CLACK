@@ -17,6 +17,8 @@ export interface Call {
   payment: PaymentPayload | undefined;
   /** Reports a settled payment in the PAYMENT-RESPONSE header. */
   settled: (settlement: SettleResponse | undefined) => void;
+  /** Website the request came from, if a browser sent it. */
+  origin: string | undefined;
 }
 
 export interface Route {
@@ -108,6 +110,13 @@ export function createRoutes(services: Services, operations: Operations): Route[
       handle: ({ query }) => operations.pricing(query.wallet ? lower(query.wallet) : undefined),
     }),
     route({
+      method: "GET", path: "/v1/liveness", id: "listLiveness", tag: "Public", access: "public",
+      summary: "Latest heartbeat and 24-hour uptime of each ERC-8004 agent checked in the last day",
+      query: z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }),
+      response: open,
+      handle: ({ query }) => liveness.feed(query.limit),
+    }),
+    route({
       method: "GET", path: "/v1/liveness/{erc8004AgentId}", id: "getLiveness", tag: "Public", access: "public",
       summary: "Probe an agent's desktop now and get a signed EIP-712 heartbeat receipt",
       params: z.object({ erc8004AgentId: agentId }),
@@ -117,13 +126,13 @@ export function createRoutes(services: Services, operations: Operations): Route[
     }),
     route({
       method: "GET", path: "/v1/stats", id: "getStats", tag: "Public", access: "public",
-      summary: "Active desktops, billed hours, confirmed revenue, protocol margin and $CLACK burned",
+      summary: "Active desktops, billed hours, confirmed revenue (also per hour), protocol margin, onchain records and $CLACK burned",
       response: open,
       handle: () => stats.stats(),
     }),
     route({
       method: "GET", path: "/v1/receipts", id: "listReceipts", tag: "Public", access: "public",
-      summary: "Recent rental, margin and burn transactions confirmed on Base",
+      summary: "Recent rental, margin, registry and burn transactions confirmed on Base",
       query: z.object({ limit: z.coerce.number().int().min(1).max(100).default(25) }),
       response: open,
       handle: ({ query }) => stats.receipts(query.limit),
@@ -134,7 +143,7 @@ export function createRoutes(services: Services, operations: Operations): Route[
       summary: "Get a Sign-In with Ethereum message to sign",
       body: inputs.challenge,
       response: z.object({ message: z.string(), expiresAt: z.iso.datetime() }),
-      handle: ({ body }) => auth.challenge(body.wallet),
+      handle: ({ body, origin }) => auth.challenge(body.wallet, origin),
     }),
     route({
       method: "POST", path: "/v1/auth/token", id: "createToken", tag: "Auth", access: "public",

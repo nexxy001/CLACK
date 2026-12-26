@@ -1,4 +1,6 @@
-# CLACK local services. Start with `pnpm db:up` after `pnpm env:init`.
+# The whole CLACK stack for local use. After `pnpm env:init`:
+#   docker compose up --build -d
+# Only Postgres, for working on the code: pnpm db:up
 name: clack
 services:
   postgres:
@@ -16,5 +18,75 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+  # Builds the image that desktops start from, then exits.
+  desktop-image:
+    image: ${CLACK_DESKTOP_IMAGE:-clack/desktop:dev}
+    build:
+      context: packages/desktop-runtime
+      dockerfile: Dockerfile.desktop
+    entrypoint: ["true"]
+    network_mode: none
+    restart: "no"
+
+  api:
+    image: clack/api:dev
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      desktop-image:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8402"
+      DATABASE_URL: postgres://clack:${POSTGRES_PASSWORD}@postgres:5432/clack
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8402}
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-http://localhost:3000}
+      CLACK_STORAGE_ROOT: /var/lib/clack
+      # Desktops publish their ports on the host's loopback. Docker Desktop lets
+      # containers reach those through this name.
+      DESKTOP_CONTROL_ACCESS: loopback
+      DESKTOP_CONTROL_HOST: host.docker.internal
+      # Not the API's business.
+      DEPLOY_PRIVATE_KEY: ""
+      DEMO_AGENT_PRIVATE_KEY: ""
+    ports:
+      - "127.0.0.1:${PORT:-8402}:8402"
+    volumes:
+      # Starts and stops desktops. Whoever controls this socket controls the host.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CLACK_STORAGE_ROOT:-./.clack-data}:/var/lib/clack
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8402/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    image: clack/web:dev
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Used by the browser, so it must be the address seen from there.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8402}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
 volumes:
   postgres-data:

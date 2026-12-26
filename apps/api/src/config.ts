@@ -72,6 +72,9 @@ const schema = z.object({
   MARGIN_FORWARD_MIN_USD: dollars("1", 0),
   FEE_BURN_ROUTER_ADDRESS: address.optional(),
   FEE_BURN_ROUTER_START_BLOCK: int(0, 0, Number.MAX_SAFE_INTEGER),
+  BILLING_REGISTRY_ADDRESS: address.optional(),
+  REGISTRY_OPERATOR_PRIVATE_KEY: privateKey.optional(),
+  REGISTRY_HEARTBEAT_MINUTES: int(60, 1, 10_080),
   X402_FACILITATOR_URL: origin.default("https://x402.org/facilitator"),
   X402_FACILITATOR_API_KEY: z.string().optional(),
   X402_FACILITATOR_PRIVATE_KEY: privateKey.optional(),
@@ -129,10 +132,19 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
     if (privateKeyToAccount(e.TREASURY_PRIVATE_KEY).address !== payTo) {
       fail("TREASURY_PRIVATE_KEY does not belong to TREASURY_ADDRESS");
     }
-    // Both would send transactions and take each other's nonces.
-    if (e.TREASURY_PRIVATE_KEY.toLowerCase() === e.X402_FACILITATOR_PRIVATE_KEY?.toLowerCase()) {
-      fail("X402_FACILITATOR_PRIVATE_KEY must be a different wallet than the treasury");
-    }
+  }
+  // Two services sending from one wallet would take each other's nonces.
+  const senders = {
+    TREASURY_PRIVATE_KEY: e.TREASURY_PRIVATE_KEY,
+    X402_FACILITATOR_PRIVATE_KEY: e.X402_FACILITATOR_PRIVATE_KEY,
+    REGISTRY_OPERATOR_PRIVATE_KEY: e.REGISTRY_OPERATOR_PRIVATE_KEY,
+  };
+  const names = new Map<string, string>();
+  for (const [name, key] of Object.entries(senders)) {
+    if (!key) continue;
+    const other = names.get(key.toLowerCase());
+    if (other) fail(`${name} and ${other} must be different wallets`);
+    names.set(key.toLowerCase(), name);
   }
   if (
     e.X402_ENFORCE &&
@@ -151,7 +163,7 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
     host: e.HOST,
     port: e.PORT,
     publicUrl: e.PUBLIC_API_URL,
-    webUrl: e.WEB_PUBLIC_URL,
+    webUrl: e.WEB_PUBLIC_URL ?? (production ? undefined : "http://localhost:3000"),
     databaseUrl: e.DATABASE_URL,
     apiSecret: e.CLACK_API_SECRET,
     agentKey: e.CLACK_AGENT_KEY,
@@ -186,6 +198,10 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
     marginForwardMinMicros: e.MARGIN_FORWARD_MIN_USD,
     burnRouter: e.FEE_BURN_ROUTER_ADDRESS,
     burnStartBlock: e.FEE_BURN_ROUTER_START_BLOCK,
+    /** Set together to publish bindings, receipts and heartbeats on Base. */
+    billingRegistry: e.BILLING_REGISTRY_ADDRESS,
+    registryKey: e.REGISTRY_OPERATOR_PRIVATE_KEY,
+    registryHeartbeatMs: e.REGISTRY_HEARTBEAT_MINUTES * 60_000,
     facilitatorUrl: e.X402_FACILITATOR_URL,
     facilitatorApiKey: e.X402_FACILITATOR_API_KEY,
     facilitatorKey: e.X402_FACILITATOR_PRIVATE_KEY,

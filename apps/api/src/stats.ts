@@ -1,9 +1,11 @@
-import { and, count, desc, eq, gt, isNotNull, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, isNotNull, isNull, sql, sum } from "drizzle-orm";
 import { formatUnits } from "viem";
 import type { Chain } from "./chain.ts";
 import type { ApiConfig } from "./config.ts";
 import type { Database } from "./db/client.ts";
-import { burns, chainCursors, desktops, marginForwards, payments } from "./db/schema.ts";
+import { burns, chainCursors, desktops, marginForwards, payments, registryRecords } from "./db/schema.ts";
+import { lower } from "./chain.ts";
+import { desktopIdHash } from "./liveness.ts";
 import { marginDue, sumAsText } from "./margins.ts";
 import { usd } from "./pricing.ts";
 
@@ -11,6 +13,8 @@ import { usd } from "./pricing.ts";
 const BLOCK_RANGE = 2000;
 const RANGES_PER_RUN = 20;
 const CONFIRMATIONS = 10;
+const HOUR_MS = 3_600_000;
+const HOURS = 24;
 
 /** Totals per token. Tokens nobody has paid with yet show 0. */
 function byToken(rows: { symbol: string; decimals: number; amount: string | null }[]) {
@@ -40,9 +44,39 @@ export class StatsService {
     );
   }
 
+  /** Records in the configured registry that Base accepted. */
+  get #registered() {
+    const { chainId, billingRegistry } = this.#config;
+    return and(
+      eq(registryRecords.chainId, chainId),
+      eq(registryRecords.registry, billingRegistry ? lower(billingRegistry) : ""),
+      isNull(registryRecords.error),
+    );
+  }
+
+  /** Confirmed revenue in each of the last 24 clock hours (UTC), oldest first. */
+  async #hourly() {
+    const first = Math.floor(Date.now() / HOUR_MS) - HOURS + 1;
+    const hour = sql<number>`floor(extract(epoch from ${payments.settledAt}) / 3600)`.mapWith(Number);
+    const rows = await this.#db
+      .select({ hour, micros: sum(payments.usdMicros), n: count() })
+      .from(payments)
+      .where(and(this.#confirmed, gte(payments.settledAt, new Date(first * HOUR_MS))))
+      .groupBy(sql`1`);
+    const found = new Map(rows.map((row) => [row.hour, row]));
+    return Array.from({ length: HOURS }, (_, i) => {
+      const row = found.get(first + i);
+      return {
+        hour: new Date((first + i) * HOUR_MS).toISOString(),
+        usd: usd(Number(row?.micros ?? 0)),
+        payments: row?.n ?? 0,
+      };
+    });
+  }
+
   async stats() {
-    const { chainId, protocolToken, marginBps, burnRouter } = this.#config;
-    const [active, billed, revenue, burned, forwarded, due] = await Promise.all([
+    const { chainId, protocolToken, marginBps, burnRouter, billingRegistry } = this.#config;
+    const [active, billed, revenue, burned, forwarded, due, records, hourly] = await Promise.all([
       this.#db
         .select({ n: count() })
         .from(desktops)
@@ -82,6 +116,12 @@ export class StatsService {
         .from(payments)
         .where(marginDue(this.#config))
         .groupBy(payments.tokenSymbol, payments.tokenDecimals),
+      this.#db
+        .select({ kind: registryRecords.kind, n: count() })
+        .from(registryRecords)
+        .where(this.#registered)
+        .groupBy(registryRecords.kind),
+      this.#hourly(),
     ]);
     const burnedUnits = BigInt(burned[0]?.amount ?? 0);
     const decimals = burnedUnits && protocolToken ? await this.#chain.tokenDecimals(protocolToken) : 0;
@@ -90,7 +130,7 @@ export class StatsService {
       activeDesktops: active[0]?.n ?? 0,
       totalBilledHours: Number(billed[0]?.hours ?? 0),
       totalPayments: billed[0]?.n ?? 0,
-      revenue: { usd: usd(Number(billed[0]?.micros ?? 0)), byToken: byToken(revenue) },
+      revenue: { usd: usd(Number(billed[0]?.micros ?? 0)), byToken: byToken(revenue), hourly },
       /** Share of the rent that goes from the treasury to FeeBurnRouter. */
       protocolMargin: {
         percent: marginBps / 100,
@@ -98,6 +138,15 @@ export class StatsService {
         forwarded: byToken(forwarded),
         due: byToken(due),
       },
+      /** Null unless this deployment writes to DesktopBillingRegistry. */
+      registry: billingRegistry
+        ? {
+            address: billingRegistry,
+            bindings: records.find((r) => r.kind === "binding")?.n ?? 0,
+            receipts: records.find((r) => r.kind === "receipt")?.n ?? 0,
+            agentsWithHeartbeat: records.find((r) => r.kind === "heartbeat")?.n ?? 0,
+          }
+        : null,
       burn: {
         token: "$CLACK",
         tokenAddress: protocolToken ?? null,
@@ -111,7 +160,7 @@ export class StatsService {
   async receipts(limit: number) {
     const { chainId, explorerUrl, protocolToken } = this.#config;
     const link = (hash: string) => `${explorerUrl}/tx/${hash}`;
-    const [rentals, burnRows, forwards] = await Promise.all([
+    const [rentals, burnRows, forwards, records] = await Promise.all([
       this.#db.select().from(payments).where(this.#confirmed).orderBy(desc(payments.settledAt)).limit(limit),
       this.#db
         .select()
@@ -124,6 +173,12 @@ export class StatsService {
         .from(marginForwards)
         .where(and(eq(marginForwards.chainId, chainId), eq(marginForwards.status, "confirmed")))
         .orderBy(desc(marginForwards.confirmedAt))
+        .limit(limit),
+      this.#db
+        .select()
+        .from(registryRecords)
+        .where(and(this.#registered, isNotNull(registryRecords.txHash)))
+        .orderBy(desc(registryRecords.recordedAt))
         .limit(limit),
     ]);
     const decimals = burnRows.length && protocolToken ? await this.#chain.tokenDecimals(protocolToken) : 0;
@@ -148,6 +203,14 @@ export class StatsService {
         txHash: f.txHash,
         explorerUrl: link(f.txHash),
         confirmedAt: (f.confirmedAt as Date).toISOString(),
+      })),
+      registryRecords: records.map((r) => ({
+        kind: r.kind,
+        /** Hashed desktop id, payment transaction or ERC-8004 agent id. */
+        subject: r.kind === "binding" ? desktopIdHash(r.key) : r.key,
+        txHash: r.txHash as string,
+        explorerUrl: link(r.txHash as string),
+        recordedAt: r.recordedAt.toISOString(),
       })),
       burns: burnRows.map((b) => ({
         amount: formatUnits(BigInt(b.amount), decimals),

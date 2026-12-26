@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f6f7f9, #101215);
+  --panel: light-dark(#ffffff, #191919);
+  --line: light-dark(#e0e3e8, #2c2f34);
+  --ink: light-dark(#191919, #efefef);
+  --muted: light-dark(#5c6068, #a0a4ab);
+  --accent: light-dark(#1c6bc6, #338ced);
+  --on-accent: light-dark(#ffffff, #0b1117);
+  --series: light-dark(#257de0, #338ced);
+  --good: light-dark(#00700f, #35c24b);
+  --human: light-dark(#9a4a00, #f2a600);
+  --bad: light-dark(#b92829, #f08283);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-series: var(--series);
+  --color-good: var(--good);
+  --color-human: var(--human);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}

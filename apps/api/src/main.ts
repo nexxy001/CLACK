@@ -21,6 +21,9 @@ if (!config.enforcePayment) app.log.warn("X402_ENFORCE=false: desktops are free.
 if (config.enforcePayment && config.burnRouter && !config.treasuryKey) {
   app.log.warn("TREASURY_PRIVATE_KEY is not set: the protocol margin is recorded but not forwarded");
 }
+if (Boolean(config.billingRegistry) !== Boolean(config.registryKey)) {
+  app.log.warn("BILLING_REGISTRY_ADDRESS and REGISTRY_OPERATOR_PRIVATE_KEY are only used together: nothing is recorded onchain");
+}
 
 let stopping = false;
 async function stop() {

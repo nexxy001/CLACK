@@ -10,6 +10,7 @@ import { LivenessService } from "./liveness.ts";
 import { MarginService } from "./margins.ts";
 import { PaymentService } from "./payments.ts";
 import { PricingService, type QuoteAdapter } from "./pricing.ts";
+import { BaseBillingRegistry, RegistryService, type BillingRegistry } from "./registry.ts";
 import { Signer } from "./signing.ts";
 import { StatsService } from "./stats.ts";
 import { TakeoverService } from "./takeover.ts";
@@ -27,6 +28,7 @@ export function createServices(options: {
   facilitator?: Facilitator;
   quotes?: QuoteAdapter;
   treasury?: TreasuryWallet;
+  registry?: BillingRegistry;
 }) {
   const { config, db, driver } = options;
   const chain = options.chain ?? new BaseChain(config);
@@ -53,6 +55,16 @@ export function createServices(options: {
       ? new BaseTreasuryWallet({ config, key: treasuryKey, router: burnRouter })
       : undefined);
   const margins = new MarginService({ config, db, wallet });
+  const { registryKey, billingRegistry } = config;
+  const registry = new RegistryService({
+    config,
+    db,
+    registry:
+      options.registry ??
+      (registryKey && billingRegistry
+        ? new BaseBillingRegistry({ config, key: registryKey, registry: billingRegistry })
+        : undefined),
+  });
   const stats = new StatsService({ config, db, chain });
-  return { config, db, chain, signer, events, auth, pricing, payments, takeover, desktops, leases, liveness, stats, margins };
+  return { config, db, chain, signer, events, auth, pricing, payments, takeover, desktops, leases, liveness, stats, margins, registry };
 }

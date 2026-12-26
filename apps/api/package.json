@@ -4,6 +4,7 @@
   "private": true,
   "description": "CLACK control plane: desktop leases, x402 billing, live view and MCP server",
   "type": "module",
+  "files": ["dist", "drizzle"],
   "scripts": {
     "dev": "tsx watch --conditions=@clack/source src/main.ts",
     "start": "node dist/main.js",

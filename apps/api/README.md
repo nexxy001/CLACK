@@ -40,6 +40,16 @@ Forwarding needs `FEE_BURN_ROUTER_ADDRESS`, and `TREASURY_PRIVATE_KEY` with a li
 - `/v1/stats` shows what was forwarded and what is due; `/v1/receipts` links the transactions.
 - The key makes the treasury a hot wallet. Move earnings to a safer wallet regularly, but leave the margin that is due.
 
+## Onchain records
+
+With `BILLING_REGISTRY_ADDRESS` and `REGISTRY_OPERATOR_PRIVATE_KEY` set, a background job copies three things to `DesktopBillingRegistry`: who owns each desktop, every confirmed payment, and each agent's newest signed heartbeat once per `REGISTRY_HEARTBEAT_MINUTES`. Without them it does nothing.
+
+- Rentals never wait for it. If Base is down it catches up later, starting with desktops that already exist.
+- The contract is asked before every write and refuses duplicates, so a crash cannot record anything twice.
+- A record the contract refuses is logged and tried again after an hour. The others go on.
+- Desktop ids are published as hashes, but owner wallets, agent ids and payments are public and permanent.
+- The operator wallet must not be the treasury or the facilitator, or they would take each other's nonces.
+
 ## Takeover
 
 `AGENT_CONTROL` is the default. In `HUMAN_CONTROL` the agent's click, type, key and scroll answer `423 human_takeover_active`; screenshot and shell keep working. A takeover waits up to five seconds for the action in progress. The live-view proxy drops viewer input unless a human is in control, and releases held keys on hand-back.

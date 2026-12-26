@@ -1,0 +1,14 @@
+# Everything secret, generated or not needed to build the API and web images.
+**/.env
+**/.env.*
+.git
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.log
+.clack-data
+.clack-output
+.smoke-output
+packages/contracts
+packages/desktop-runtime/docker

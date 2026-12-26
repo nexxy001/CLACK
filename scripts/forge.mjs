@@ -10,7 +10,7 @@ const before = new Set(Object.keys(process.env));
 const file = fileURLToPath(new URL(".env", root));
 if (existsSync(file)) process.loadEnvFile(file);
 const NEEDED =
-  /^(BASE_|USDC_|NVDAC_ADDRESS|ANTC_ADDRESS|PROTOCOL_TOKEN_ADDRESS|ERC8004_REGISTRY_ADDRESS|DEPLOY_|CONTRACT_|REGISTRY_|HEARTBEAT_SIGNER_ADDRESS|BUYBACK_KEEPER_ADDRESS|FOUNDRY_|FORK_)/;
+  /^(BASE_RPC_URL|BASE_SEPOLIA_RPC_URL|USDC_|NVDAC_ADDRESS|ANTC_ADDRESS|PROTOCOL_TOKEN_ADDRESS|ERC8004_REGISTRY_ADDRESS|DEPLOY_|CONTRACT_|REGISTRY_OPERATOR_ADDRESS|HEARTBEAT_SIGNER_ADDRESS|BUYBACK_KEEPER_ADDRESS|FOUNDRY_|FORK_)/;
 const env = { ...process.env };
 for (const name of Object.keys(env)) {
   // An empty setting means "not set", and forge should not see unrelated secrets.

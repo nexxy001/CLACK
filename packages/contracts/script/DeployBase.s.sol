@@ -45,7 +45,7 @@ contract DeployBase is Script {
         console.log("FeeBurnRouter         ", address(deployment.router));
         console.log("UniswapV3Adapter      ", address(deployment.adapter));
         console.log("$CLACK                ", deployment.clack);
-        console.log("Set FEE_BURN_ROUTER_ADDRESS and PROTOCOL_TOKEN_ADDRESS in .env");
+        console.log("Set BILLING_REGISTRY_ADDRESS, FEE_BURN_ROUTER_ADDRESS and PROTOCOL_TOKEN_ADDRESS in .env");
         if (deployment.router.pendingOwner() != address(0)) {
             console.log("Now call acceptOwnership() on all three from", deployment.router.pendingOwner());
         }

@@ -9,6 +9,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -155,6 +156,24 @@ export const heartbeats = pgTable(
     checkedAt: time("checked_at").notNull(),
   },
   (t) => [index("heartbeats_agent_idx").on(t.erc8004AgentId, t.checkedAt)],
+);
+
+/** What was written to DesktopBillingRegistry. One history per deployment. */
+export const registryRecords = pgTable(
+  "registry_records",
+  {
+    chainId: integer("chain_id").notNull(),
+    registry: text("registry").notNull(),
+    kind: text("kind", { enum: ["binding", "receipt", "heartbeat"] }).notNull(),
+    /** Desktop id, payment transaction or, for the latest heartbeat, agent id. */
+    key: text("key").notNull(),
+    /** Null if it was found onchain after a crash, or refused. */
+    txHash: text("tx_hash"),
+    /** Why the contract refused it. */
+    error: text("error"),
+    recordedAt: time("recorded_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.chainId, t.registry, t.kind, t.key] })],
 );
 
 /** Desktop events. Doubles as the webhook outbox. */

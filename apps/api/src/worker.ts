@@ -2,7 +2,7 @@ import type { Services } from "./services.ts";
 
 /** Starts the background jobs. The returned function stops them and waits. */
 export function startWorker(services: Services): () => Promise<void> {
-  const { config, desktops, leases, events, payments, liveness, stats, auth, margins } = services;
+  const { config, desktops, leases, events, payments, liveness, stats, auth, margins, registry } = services;
   let stopped = false;
   const timers = new Set<NodeJS.Timeout>();
   const running = new Set<Promise<void>>();
@@ -31,6 +31,7 @@ export function startWorker(services: Services): () => Promise<void> {
   every(5_000, "webhooks", () => events.deliverDue());
   every(30_000, "payment confirmation", () => payments.confirmPending());
   every(60_000, "margin forward", () => margins.forward());
+  every(30_000, "registry", () => registry.sync());
   every(60_000, "heartbeats", () => liveness.heartbeatAll());
   every(60_000, "burn index", () => stats.indexBurns());
   every(3_600_000, "login cleanup", () => auth.purgeExpired());

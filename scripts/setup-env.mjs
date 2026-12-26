@@ -1,11 +1,18 @@
-// Creates .env from .env.example with fresh random secrets. Never overwrites.
+// Creates .env from .env.example with fresh random secrets. In an existing .env
+// it only adds settings that are missing, and never changes a value.
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
 const target = new URL(".env", root);
 if (existsSync(target)) {
-  console.log(".env already exists; left unchanged.");
+  const names = (file) => [...readFileSync(file, "utf8").matchAll(/^([A-Z0-9_]+)=.*$/gm)];
+  const known = new Set(names(target).map(([, name]) => name));
+  const missing = names(new URL(".env.example", root)).filter(([, name]) => !known.has(name));
+  if (missing.length > 0) {
+    appendFileSync(target, `\n# Added by env:init. Described in .env.example.\n${missing.map(([line]) => line).join("\n")}\n`);
+  }
+  console.log(`.env already exists; ${missing.length ? `added ${missing.map(([, name]) => name).join(", ")}` : "nothing to add"}.`);
   process.exit();
 }
 const password = randomBytes(18).toString("hex");

@@ -36,7 +36,7 @@ Call \`request_human_takeover\` and give the returned link to a human. Until the
 - [Pricing](${url}/v1/pricing)
 - [Stats](${url}/v1/stats): only confirmed payments and burns; zero means zero
 - [Receipts](${url}/v1/receipts)
-- Liveness: ${url}/v1/liveness/{erc8004AgentId}
+- [Liveness of all agents](${url}/v1/liveness), or one: ${url}/v1/liveness/{erc8004AgentId}
 - [Health](${url}/health)
 `;
 }

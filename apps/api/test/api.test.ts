@@ -52,7 +52,7 @@ describe("public endpoints", () => {
     const { body } = await h.call("GET", "/openapi.json");
     expect(body.openapi).toBe("3.1.0");
     for (const path of [
-      "/health", "/v1/pricing", "/v1/liveness/{erc8004AgentId}", "/v1/stats", "/v1/receipts", "/v1/desktops",
+      "/health", "/v1/pricing", "/v1/liveness", "/v1/liveness/{erc8004AgentId}", "/v1/stats", "/v1/receipts", "/v1/desktops",
       "/v1/desktops/{id}", "/v1/desktops/{id}/renew", "/v1/desktops/{id}/snapshot", "/v1/desktops/{id}/restore",
       "/v1/desktops/{id}/takeover",
       ...["screenshot", "click", "type", "key", "scroll", "shell"].map((a) => `/v1/desktops/{id}/actions/${a}`),

@@ -112,6 +112,7 @@ describe("configuration", () => {
     const own = { ...env, TREASURY_ADDRESS: privateKeyToAccount(key).address };
     expect(() => loadApiConfig(own)).not.toThrow();
     expect(() => loadApiConfig({ ...own, X402_FACILITATOR_PRIVATE_KEY: key })).toThrow(/different wallet/);
+    expect(() => loadApiConfig({ ...own, REGISTRY_OPERATOR_PRIVATE_KEY: key })).toThrow(/different wallet/);
   });
   it("selects USDC per network", () => {
     expect(loadApiConfig({ ...base, TREASURY_ADDRESS: WALLET })).toMatchObject({

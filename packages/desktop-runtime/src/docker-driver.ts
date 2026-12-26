@@ -399,7 +399,7 @@ export class DockerRuntimeDriver implements RuntimeDriver {
     if (!info.State.Running) throw new RuntimeError("not_running", "Desktop is not running");
     if (this.#config.controlAccess === "loopback") {
       const published = info.NetworkSettings.Ports[`${port}/tcp`]?.[0]?.HostPort;
-      if (published) return `127.0.0.1:${published}`;
+      if (published) return `${this.#config.controlHost}:${published}`;
     } else {
       const ip = Object.values(info.NetworkSettings.Networks)[0]?.IPAddress;
       if (ip) return `${ip}:${port}`;

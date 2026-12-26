@@ -43,7 +43,7 @@ export class BaseTreasuryWallet implements TreasuryWallet {
 
   constructor(options: { config: Pick<ApiConfig, "chainId" | "rpcUrl">; key: Hex; router: Address }) {
     this.#router = options.router;
-    this.#client = createClient(options.config, options.key);
+    this.#client = createSenderClient(options.config, options.key);
   }
 
   async signForward(token: Address, amount: bigint): Promise<SignedForward> {
@@ -108,7 +108,8 @@ export class BaseTreasuryWallet implements TreasuryWallet {
   }
 }
 
-function createClient(config: Pick<ApiConfig, "chainId" | "rpcUrl">, key: Hex) {
+/** A wallet that signs in this process and can also read Base. */
+export function createSenderClient(config: Pick<ApiConfig, "chainId" | "rpcUrl">, key: Hex) {
   return createWalletClient({
     account: privateKeyToAccount(key),
     chain: config.chainId === base.id ? base : baseSepolia,

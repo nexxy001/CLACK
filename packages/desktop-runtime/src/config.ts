@@ -19,6 +19,7 @@ const schema = z.object({
   DESKTOP_SHM_MB: integer(256, 64, 8192),
   DESKTOP_READY_TIMEOUT_MS: integer(60_000, 1000, 600_000),
   DESKTOP_CONTROL_ACCESS: z.enum(["auto", "network", "loopback"]).default("auto"),
+  DESKTOP_CONTROL_HOST: z.string().default("127.0.0.1"),
   CHROMIUM_SANDBOX: z.enum(["userns", "none"]).default("userns"),
 });
 
@@ -38,8 +39,10 @@ export interface RuntimeConfig {
   image: string;
   resources: DesktopResources;
   readyTimeoutMs: number;
-  /** `network` dials the container's bridge IP; `loopback` uses 127.0.0.1 ports. */
+  /** `network` dials the container's bridge IP; `loopback` uses ports published on 127.0.0.1. */
   controlAccess: "network" | "loopback";
+  /** Where `loopback` ports are reached. Another name only from inside a container. */
+  controlHost: string;
   chromiumSandbox: "userns" | "none";
 }
 
@@ -101,6 +104,7 @@ export function loadRuntimeConfig(
           ? "network"
           : "loopback"
         : e.DESKTOP_CONTROL_ACCESS,
+    controlHost: e.DESKTOP_CONTROL_HOST,
     chromiumSandbox: e.CHROMIUM_SANDBOX,
   };
 }

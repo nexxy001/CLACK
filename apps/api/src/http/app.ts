@@ -88,6 +88,7 @@ export async function buildApp(services: Services, options: { logger?: boolean }
           query: parse(route.query, request.query, "query") as Record<string, never>,
           body: parse(route.body, request.body ?? {}, "body") as never,
           identity,
+          origin: request.headers.origin,
           payment: route.access === "payable" ? readPayment(request) : undefined,
           settled: (settlement) => {
             if (settlement) void reply.header("payment-response", encodePaymentResponseHeader(settlement));

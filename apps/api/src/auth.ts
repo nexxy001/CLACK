@@ -41,15 +41,21 @@ export class AuthService {
     this.#signer = options.signer;
   }
 
-  async challenge(wallet: string): Promise<{ message: string; expiresAt: string }> {
+  /** Wallets warn if a login names another site, so the dashboard gets its own. */
+  #site(origin: string | undefined): string {
+    const { webUrl, publicUrl } = this.#config;
+    return webUrl && origin === webUrl ? webUrl : publicUrl;
+  }
+
+  async challenge(wallet: string, origin?: string): Promise<{ message: string; expiresAt: string }> {
     const expirationTime = new Date(Date.now() + CHALLENGE_TTL_MS);
     const nonce = generateSiweNonce();
     await this.#db.insert(authNonces).values({ nonce, expiresAt: expirationTime });
     const message = createSiweMessage({
       address: getAddress(wallet),
       chainId: this.#config.chainId,
-      domain: new URL(this.#config.publicUrl).host,
-      uri: this.#config.publicUrl,
+      domain: new URL(this.#site(origin)).host,
+      uri: this.#site(origin),
       version: "1",
       statement: "Sign in to CLACK. This does not cost anything.",
       nonce,
@@ -61,7 +67,9 @@ export class AuthService {
   async login(message: string, signature: Hex) {
     const denied = new ApiError(401, "invalid_login", "The login is invalid or has expired");
     const fields = parseSiweMessage(message);
-    const valid = validateSiweMessage({ message: fields, domain: new URL(this.#config.publicUrl).host });
+    const valid = [this.#config.publicUrl, this.#site(this.#config.webUrl)].some((url) =>
+      validateSiweMessage({ message: fields, domain: new URL(url).host }),
+    );
     if (!valid || !fields.address || !fields.nonce || fields.chainId !== this.#config.chainId) throw denied;
     // Plain wallets verify offline; only smart accounts need Base.
     const plain = await verifyMessage({ address: fields.address, message, signature }).catch(() => false);

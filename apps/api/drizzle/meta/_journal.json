@@ -15,6 +15,13 @@
       "when": 1798228195733,
       "tag": "0001_protocol_margin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798269702986,
+      "tag": "0002_registry_records",
+      "breakpoints": true
     }
   ]
 }

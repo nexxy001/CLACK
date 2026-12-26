@@ -2,9 +2,25 @@
   "name": "@clack/demo-agent",
   "version": "0.1.0",
   "private": true,
-  "description": "CLACK demo agent using MCP and x402 (placeholder)",
+  "description": "CLACK demo agent: rents and uses a desktop over MCP with x402",
   "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "register": "tsx src/register.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "catalog:"
+    "@modelcontextprotocol/sdk": "catalog:",
+    "@x402/core": "^2.35.0",
+    "@x402/evm": "^2.35.0",
+    "@x402/mcp": "^2.35.0",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

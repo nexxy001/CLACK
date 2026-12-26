@@ -61,5 +61,5 @@ pnpm forge script script/DeployBase.s.sol --rpc-url base_sepolia --account clack
 Afterwards:
 
 1. If the owner is not the deployer, call `acceptOwnership()` on all three contracts from it.
-2. Put `FEE_BURN_ROUTER_ADDRESS`, `FEE_BURN_ROUTER_START_BLOCK` and `PROTOCOL_TOKEN_ADDRESS` in `.env` and restart the API. With `TREASURY_PRIVATE_KEY` set, it then forwards the protocol margin to the router.
+2. Put `BILLING_REGISTRY_ADDRESS`, `REGISTRY_OPERATOR_PRIVATE_KEY`, `FEE_BURN_ROUTER_ADDRESS`, `FEE_BURN_ROUTER_START_BLOCK` and `PROTOCOL_TOKEN_ADDRESS` in `.env` and restart the API. With `TREASURY_PRIVATE_KEY` set, it then forwards the protocol margin to the router. The operator needs a little ETH to write to the registry.
 3. When the pool exists, call `setRoute(token, path, lpFee)` on the adapter for each payment token.

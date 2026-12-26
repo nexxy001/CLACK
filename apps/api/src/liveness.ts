@@ -58,6 +58,29 @@ export class LivenessService {
     return receipt;
   }
 
+  /** Agents checked in the last day with their newest heartbeat, newest first. */
+  async feed(limit: number) {
+    const day = gte(heartbeats.checkedAt, new Date(Date.now() - 86_400_000));
+    const latest = this.#db
+      .selectDistinctOn([heartbeats.erc8004AgentId])
+      .from(heartbeats)
+      .where(day)
+      .orderBy(heartbeats.erc8004AgentId, desc(heartbeats.checkedAt))
+      .as("latest");
+    const rows = await this.#db.select().from(latest).orderBy(desc(latest.checkedAt)).limit(limit);
+    return {
+      agents: await Promise.all(
+        rows.map(async (row) => ({
+          erc8004AgentId: row.erc8004AgentId,
+          alive: row.alive,
+          latencyMs: row.latencyMs,
+          checkedAt: row.checkedAt.toISOString(),
+          uptime24h: await this.#uptime(row.erc8004AgentId),
+        })),
+      ),
+    };
+  }
+
   async probe(erc8004AgentId: string) {
     const rows = await this.#db
       .select()
