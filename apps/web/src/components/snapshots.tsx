@@ -3,9 +3,10 @@ import { useCallback, useState } from "react";
 import { call, type Snapshot } from "../lib/api.ts";
 import { ago, megabytes } from "../lib/format.ts";
 import { useApiUrl, useNow, usePolling, useTask } from "../lib/hooks.tsx";
+import { Icon } from "./icons.tsx";
 import { Button, Panel, Problem } from "./ui.tsx";
 
-const kinds = { manual: "Saved", safety: "Saved before a restore", archive: "Saved when archived" };
+const kinds = { manual: "", safety: ", before a restore", archive: ", when time ran out" };
 
 export function Snapshots(props: { desktopId: string; token: string; running: boolean; humanControl: boolean }) {
   const { desktopId, token, running, humanControl } = props;
@@ -27,42 +28,46 @@ export function Snapshots(props: { desktopId: string; token: string; running: bo
   return (
     <Panel
       title="Snapshots"
+      icon="camera"
       aside={
         <Button disabled={blocked} onClick={() => run("create", () => call(api, `${base}/snapshot`, { method: "POST", token }))}>
-          {task.busy === "create" ? "Saving…" : "Create snapshot"}
+          {task.busy === "create" ? "Saving…" : "Save snapshot"}
         </Button>
       }
     >
       <div className="space-y-3 text-sm">
         <p className="text-muted">
           {humanControl
-            ? "Hand control back to the agent to save or restore."
-            : "An encrypted copy of all files and browser logins. The desktop restarts for a few seconds."}
+            ? "Hand the desktop back to your agent to save or restore."
+            : "A private copy of your files and logins that you can go back to. The desktop pauses for a few seconds while it saves."}
         </p>
         <Problem>{task.error ?? error?.message}</Problem>
-        {data?.snapshots.length === 0 && <p>No snapshots yet.</p>}
+        {data?.snapshots.length === 0 && <p>Nothing saved yet.</p>}
         <ul className="divide-y divide-line">
           {data?.snapshots.map((snapshot) => {
             const asked = confirming?.id === snapshot.id ? confirming.action : undefined;
             return (
               <li key={snapshot.id} className="py-3">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div className="mr-auto">
-                    <p className="font-medium">Version {snapshot.version}</p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3">
+                  <Icon name="clock" className="size-5 text-muted max-sm:hidden" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">
+                      Saved {ago(snapshot.createdAt, now)}
+                    </p>
                     <p className="text-xs text-muted">
-                      {kinds[snapshot.kind]} {ago(snapshot.createdAt, now)}, {megabytes(snapshot.sizeBytes)}
+                      Version {snapshot.version}, {megabytes(snapshot.sizeBytes)}{kinds[snapshot.kind]}
                     </p>
                   </div>
                   {asked ? (
                     <>
-                      <Button onClick={() => setConfirming(undefined)}>Cancel</Button>
+                      <Button kind="quiet" className="max-sm:px-3" onClick={() => setConfirming(undefined)}>Cancel</Button>
                       {asked === "restore" ? (
                         <Button
                           kind="primary"
                           disabled={blocked}
                           onClick={() => run(snapshot.id, () => call(api, `${base}/restore`, { method: "POST", token, body: { snapshotId: snapshot.id } }))}
                         >
-                          Replace current data
+                          Restore now
                         </Button>
                       ) : (
                         <Button
@@ -76,17 +81,17 @@ export function Snapshots(props: { desktopId: string; token: string; running: bo
                     </>
                   ) : (
                     <>
-                      <Button disabled={blocked} onClick={() => setConfirming({ id: snapshot.id, action: "restore" })}>
-                        {task.busy === snapshot.id ? "Working…" : "Restore"}
+                      <Button className="max-sm:px-3" disabled={blocked} onClick={() => setConfirming({ id: snapshot.id, action: "restore" })}>
+                        {task.busy === snapshot.id ? "Restoring…" : "Restore"}
                       </Button>
-                      <Button disabled={!!task.busy} onClick={() => setConfirming({ id: snapshot.id, action: "delete" })}>
+                      <Button kind="quiet" className="max-sm:px-3" disabled={!!task.busy} onClick={() => setConfirming({ id: snapshot.id, action: "delete" })}>
                         Delete
                       </Button>
                     </>
                   )}
                 </div>
                 {asked === "restore" && (
-                  <p className="mt-2 text-muted">The current data is saved as a new snapshot first.</p>
+                  <p className="mt-2 text-muted">This replaces what is on the desktop now. We save a snapshot of it first.</p>
                 )}
               </li>
             );

@@ -23,7 +23,7 @@ flowchart LR
 | Folder | What it is |
 |---|---|
 | [`apps/api`](apps/api/README.md) | Leases, x402 billing, live view with human takeover, MCP server, public stats |
-| `apps/web` | Next.js dashboard, desktop console and agent quickstart |
+| `apps/web` | Next.js dashboard, desktop console and agent setup guide |
 | [`packages/desktop-runtime`](packages/desktop-runtime/README.md) | Desktop image, container driver, encryption and snapshots |
 | [`packages/contracts`](packages/contracts/README.md) | `DesktopBillingRegistry`, `FeeBurnRouter` and the Uniswap v3 adapter |
 | `packages/demo-agent` | An agent that rents and uses a desktop end to end |

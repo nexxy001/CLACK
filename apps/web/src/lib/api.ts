@@ -85,7 +85,7 @@ export function send(apiUrl: string, path: string, options: CallOptions = {}): P
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
   }).catch(() => {
-    throw new ApiFailure(0, "unreachable", `The CLACK API at ${apiUrl} did not answer`);
+    throw new ApiFailure(0, "unreachable", "CLACK isn't answering right now. Please try again in a moment.");
   });
 }
 

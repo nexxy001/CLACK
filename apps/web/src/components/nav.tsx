@@ -1,26 +1,24 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { short } from "../lib/format.ts";
-import { useSession } from "../lib/hooks.tsx";
-import { saveSession } from "../lib/session.ts";
+import { WalletMenu } from "./wallet-menu.tsx";
+import { Wordmark } from "./wordmark.tsx";
 
 const pages = [
   ["/", "Overview"],
   ["/desktops", "Desktops"],
-  ["/quickstart", "Agent quickstart"],
+  ["/quickstart", "Connect Agent"],
 ] as const;
 
 export function Nav() {
   const path = usePathname();
-  const session = useSession();
   return (
-    <header className="border-b border-line bg-panel">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-        <Link href="/" className="font-mono text-lg font-bold tracking-tight">
-          CLACK
+    <header className="sticky top-0 z-10 border-b border-line bg-panel/85 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 pt-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:pt-0">
+        <Link href="/" className="justify-self-start">
+          <Wordmark />
         </Link>
-        <nav className="flex gap-4 text-sm">
+        <nav className="order-last flex w-full justify-between gap-6 sm:justify-start md:order-none md:w-auto md:gap-10">
           {pages.map(([href, label]) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
             return (
@@ -28,21 +26,16 @@ export function Nav() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={active ? "font-medium" : "text-muted hover:text-ink"}
+                className={`-mb-px border-b-2 py-3 transition-colors md:py-5 ${active ? "border-accent font-medium text-accent" : "border-transparent text-muted hover:text-ink"}`}
               >
                 {label}
               </Link>
             );
           })}
         </nav>
-        {session && (
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="font-mono text-muted">{short(session.wallet)}</span>
-            <button type="button" className="text-muted hover:text-ink" onClick={() => saveSession(undefined)}>
-              Sign out
-            </button>
-          </div>
-        )}
+        <div className="justify-self-end">
+          <WalletMenu />
+        </div>
       </div>
     </header>
   );

@@ -1,15 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiFailure, call, type Desktop, type Pricing } from "../lib/api.ts";
-import { dollars, remaining, short } from "../lib/format.ts";
+import { desktopName, dollars, remaining, short } from "../lib/format.ts";
 import { useApiUrl, useNow, usePolling, useSession, useTask, useTicket } from "../lib/hooks.tsx";
 import { fetchPricing, rentHour } from "../lib/rent.ts";
 import { saveTicket, takeTicketFromUrl, type Session } from "../lib/session.ts";
-import { statusTone } from "./desktop-list.tsx";
+import { describe } from "./desktop-list.tsx";
 import { LiveView } from "./live-view.tsx";
 import { SignIn } from "./sign-in.tsx";
 import { Snapshots } from "./snapshots.tsx";
-import { Button, Panel, Problem, Status } from "./ui.tsx";
+import { Button, cardClass, Panel, Pill, Problem } from "./ui.tsx";
 
 export function Console({ id }: { id: string }) {
   const api = useApiUrl();
@@ -40,8 +40,8 @@ export function Console({ id }: { id: string }) {
   if (!ready || session === null) return null;
   if (!token || (expired && !ticket)) {
     return (
-      <SignIn title="Open this desktop">
-        <p>The link has expired or is incomplete. Ask your agent for a new one, or sign in as the owner.</p>
+      <SignIn title="This link has expired">
+        <p>Ask your agent for a new link, or connect the wallet that owns this desktop.</p>
       </SignIn>
     );
   }
@@ -79,64 +79,65 @@ function View(props: {
       await refresh();
     });
 
+  const { tone, label } = describe(desktop, leaseLeft);
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="font-mono text-lg font-semibold">
-          <span className="sr-only">Desktop </span>
-          {short(id)}
-        </h1>
-        <Status tone={statusTone(desktop.status)}>{desktop.status}</Status>
-        <span aria-live="polite">
-          <Status tone={human ? "human" : "good"}>{human ? "Human in control, agent paused" : "Agent in control"}</Status>
-        </span>
-        <div className="ml-auto">
-          {human ? (
-            <Button kind="human" className="px-4 py-2.5 text-base" disabled={!!task.busy} onClick={() => setControl("AGENT_CONTROL")}>
-              {task.busy ? "Handing back…" : "Hand Control Back to Agent"}
-            </Button>
+    <div className="space-y-5">
+      <div className={`${cardClass} p-4 sm:p-6`}>
+        {/* As large as fits, so that the screen and its buttons are visible together. */}
+        <div className="mx-auto space-y-4 md:max-w-[max(36rem,calc((100dvh-20rem)*1.6))]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <h1 className="text-xl font-semibold sm:text-2xl" title={id}>{desktopName(id)}</h1>
+            <span aria-live="polite">
+              <Pill tone={tone}>{label}</Pill>
+            </span>
+            <div className="ml-auto max-sm:w-full">
+              {human ? (
+                <Button kind="human" size="large" className="max-sm:w-full" disabled={!!task.busy} onClick={() => setControl("AGENT_CONTROL")}>
+                  {task.busy ? "Handing back…" : "Hand Back to Agent"}
+                </Button>
+              ) : (
+                <Button kind="primary" size="large" className="max-sm:w-full" disabled={!running || !!task.busy} onClick={() => setControl("HUMAN_CONTROL")}>
+                  {task.busy ? "Waiting for your agent…" : "Take Control"}
+                </Button>
+              )}
+            </div>
+          </div>
+          <Problem>{task.error ?? stale?.message}</Problem>
+          {human && desktop.control.reason && (
+            <p className="rounded-xl bg-human-tint px-4 py-3 text-sm text-human">
+              Your agent asks: <strong>{desktop.control.reason}</strong>
+            </p>
+          )}
+          {running ? (
+            <>
+              <LiveView connect={connect} interactive={human} />
+              <p className="text-center text-sm text-muted">
+                {human
+                  ? "Your mouse and keyboard work in the desktop. Your agent waits until you hand it back."
+                  : "You're watching live. Take control to sign in somewhere or enter a 2FA code."}
+              </p>
+            </>
           ) : (
-            <Button kind="primary" className="px-4 py-2.5 text-base" disabled={!running || !!task.busy} onClick={() => setControl("HUMAN_CONTROL")}>
-              {task.busy ? "Waiting for the agent…" : "Take Control (2FA / Login)"}
-            </Button>
+            <div className="grid aspect-[1280/800] max-h-80 w-full place-items-center rounded-xl bg-tint p-6 text-center">
+              <p className="max-w-md">
+                {["deleted", "failed"].includes(desktop.status)
+                  ? "This desktop is no longer available."
+                  : leaseLeft
+                    ? "Your desktop is starting. This takes a few seconds."
+                    : "Time is up, but your files and logins are kept. Add an hour to pick up where you left off."}
+              </p>
+            </div>
           )}
         </div>
       </div>
-      <Problem>{task.error ?? stale?.message}</Problem>
-      {human && desktop.control.reason && (
-        <p className="rounded-md border border-human px-3 py-2 text-sm">
-          The agent asks: <strong>{desktop.control.reason}</strong>
-        </p>
-      )}
 
-      {running ? (
-        <div>
-          <LiveView connect={connect} interactive={human} />
-          <p className="mt-2 text-sm text-muted">
-            {human
-              ? "Your mouse and keyboard now work in the desktop. Hand control back when you are done."
-              : "You are watching. Take control to use the mouse and keyboard."}
-          </p>
-        </div>
-      ) : (
-        <div className="grid aspect-[1280/800] max-h-96 w-full place-items-center rounded-lg border border-line bg-panel p-6 text-center">
-          <p className="max-w-md">
-            {leaseLeft
-              ? "The desktop is starting."
-              : ["deleted", "failed"].includes(desktop.status)
-                ? "This desktop no longer exists."
-                : "The lease has ended. Files and logins are kept. Renew to continue where the agent left off."}
-          </p>
-        </div>
-      )}
-
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         <Lease desktop={desktop} left={leaseLeft} owner={owner} refresh={refresh} />
         {owner ? (
           <Snapshots desktopId={id} token={owner.accessToken} running={running} humanControl={human} />
         ) : (
-          <SignIn title="Owner access">
-            <p>This link lets you watch and control the desktop. Renewing and snapshots need the owner&apos;s wallet.</p>
+          <SignIn title="Is this your desktop?">
+            <p>Connect the wallet that rented it to add time or save snapshots.</p>
           </SignIn>
         )}
       </div>
@@ -150,43 +151,31 @@ function Lease(props: { desktop: Desktop; left: string | undefined; owner: Sessi
   const task = useTask();
   const pricing: Pricing | undefined = usePolling(useCallback(() => fetchPricing(api), [api]), 60_000).data;
   const gone = desktop.status === "deleted" || desktop.status === "failed";
+  const ends = desktop.leaseExpiresAt && new Date(desktop.leaseExpiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return (
-    <Panel title="Lease">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p>
-            <span className="block text-4xl font-semibold tracking-tight tabular-nums">{left ?? "0:00:00"}</span>
-            <span className="text-sm text-muted">{left ? "left" : "The lease has ended"}</span>
-          </p>
-          <Button
-            kind="primary"
-            disabled={!owner || !pricing || gone || !!task.busy}
-            onClick={() =>
-              owner && pricing && task.run("renew", async () => {
-                await rentHour(api, owner, pricing, desktop.id);
-                await refresh();
-              })
-            }
-          >
-            {task.busy ? "Renewing…" : "Renew 1 Hour"}
-          </Button>
+    <Panel title="Lease" icon="clock">
+      <div className="space-y-5">
+        <div>
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">{left ? `${left} left` : "No time left"}</p>
+          <p className="mt-1 text-sm text-muted">{left ? `Your desktop is active until ${ends}.` : gone ? "This desktop is no longer available." : "Your files and logins are kept."}</p>
         </div>
+        <Button
+          disabled={!owner || !pricing || gone || !!task.busy}
+          onClick={() =>
+            owner && pricing && task.run("renew", async () => {
+              await rentHour(api, owner, pricing, desktop.id);
+              await refresh();
+            })
+          }
+        >
+          {task.busy ? "Adding time…" : `Add 1 hour${pricing ? ` (${pricing.paymentRequired ? dollars(pricing.hourlyUsd) : "free"})` : ""}`}
+        </Button>
         <Problem>{task.error}</Problem>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted">Price</dt>
-          <dd>
-            {!pricing
-              ? "–"
-              : pricing.paymentRequired
-                ? `${dollars(pricing.hourlyUsd)} in USDC, less your $CLACK discount`
-                : "Free on this test server"}
-          </dd>
-          <dt className="text-muted">Owner</dt>
-          <dd className="font-mono">{short(desktop.ownerWallet)}</dd>
-          <dt className="text-muted">ERC-8004 agent</dt>
-          <dd className="font-mono">{desktop.erc8004AgentId ?? "None"}</dd>
-        </dl>
-        {!owner && <p className="text-sm text-muted">Sign in as the owner to renew.</p>}
+        <p className="text-xs text-muted">
+          {pricing?.paymentRequired && "Paid in USDC. $CLACK holders pay less. "}
+          Owner <span className="font-mono" title={desktop.ownerWallet}>{short(desktop.ownerWallet)}</span>
+          {desktop.erc8004AgentId && `, verified agent ${short(desktop.erc8004AgentId)}`}
+        </p>
       </div>
     </Panel>
   );

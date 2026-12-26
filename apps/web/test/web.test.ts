@@ -19,10 +19,15 @@ describe("numbers", () => {
   });
   it("counts a lease down to its end", () => {
     const now = Date.parse("2026-01-01T00:00:00Z");
-    expect(remaining("2026-01-01T01:04:09Z", now)).toBe("1:04:09");
+    expect(remaining("2026-01-01T01:04:09Z", now)).toBe("1 hr 4 min");
+    expect(remaining("2026-01-01T00:58:30Z", now)).toBe("58 min");
+    expect(remaining("2026-01-01T00:04:32Z", now)).toBe("4 min 32 sec");
+    expect(remaining("2026-01-01T00:00:09Z", now)).toBe("9 sec");
     expect(remaining("2026-01-01T00:00:00Z", now)).toBeUndefined();
     expect(remaining(null, now)).toBeUndefined();
-    expect(ago("2025-12-31T22:00:00Z", now)).toBe("2h ago");
+    expect(ago("2025-12-31T22:00:00Z", now)).toBe("2 hr ago");
+    expect(ago("2025-12-31T23:56:00Z", now)).toBe("4 min ago");
+    expect(ago("2026-01-01T00:00:01Z", now)).toBe("just now");
   });
 });
 

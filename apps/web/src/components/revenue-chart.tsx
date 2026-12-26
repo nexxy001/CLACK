@@ -17,7 +17,7 @@ export function RevenueChart({ hourly }: { hourly: Stats["revenue"]["hourly"] })
         {shown
           ? `${time(shown.hour)}: ${dollars(shown.usd)} from ${shown.payments} ${shown.payments === 1 ? "payment" : "payments"}`
           : max === 0
-            ? "No confirmed payments in the last 24 hours"
+            ? "No payments in the last 24 hours"
             : `Busiest hour ${dollars(max)}`}
       </p>
       <div className="flex h-36 items-stretch border-b border-line" onMouseLeave={() => setActive(undefined)}>
@@ -29,11 +29,11 @@ export function RevenueChart({ hourly }: { hourly: Stats["revenue"]["hourly"] })
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
             onBlur={() => setActive(undefined)}
-            className={`flex flex-1 cursor-default items-end px-px ${active === i ? "bg-ground" : ""}`}
+            className={`flex flex-1 cursor-default items-end px-px ${active === i ? "bg-tint" : ""}`}
           >
             {(values[i] ?? 0) > 0 && (
               <span
-                className="mx-auto w-full max-w-6 rounded-t bg-series"
+                className="mx-auto w-full max-w-6 rounded-t bg-accent"
                 style={{ height: `max(2px, ${((values[i] ?? 0) / max) * 100}%)` }}
               />
             )}
@@ -46,7 +46,7 @@ export function RevenueChart({ hourly }: { hourly: Stats["revenue"]["hourly"] })
         <span>This hour</span>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-muted">Show as table</summary>
+        <summary className="text-muted hover:text-ink">Show as table</summary>
         <table className="mt-2 w-full max-w-sm tabular-nums">
           <thead>
             <tr className="text-left text-muted">
