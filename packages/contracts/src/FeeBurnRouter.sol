@@ -14,14 +14,15 @@ interface IBurnable {
 }
 
 /// @title FeeBurnRouter
-/// @notice Receives desktop rent and splits it: by default 80% buys back and
+/// @notice Receives the protocol margin of desktop rent and splits it: by default 80% buys back and
 /// burns $CLACK and 20% becomes permanent $CLACK liquidity.
 /// @dev Works in two stages. Rent is first only counted into reserves, which
 /// needs no DEX. Once a pool exists, the keeper turns reserves into burns and
 /// liquidity. There is deliberately no function that withdraws funds.
 ///
-/// x402 pays by plain ERC-20 transfer, without calling this contract. `sync`
-/// finds and splits that money; both execute functions also do it first.
+/// The API forwards the margin with `accrueAndSplit`. Tokens that arrive by plain
+/// transfer, as a direct x402 payment would, are found and split by `sync`, which
+/// both execute functions also do first.
 contract FeeBurnRouter is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
 

@@ -62,6 +62,26 @@ export const paymentStatus = pgEnum("payment_status", [
   "unknown", // The facilitator did not answer; needs manual reconciliation.
 ]);
 
+/** Protocol margin sent from the treasury to FeeBurnRouter. */
+export const marginForwards = pgTable("margin_forwards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  chainId: integer("chain_id").notNull(),
+  tokenSymbol: text("token_symbol").notNull(),
+  tokenAddress: text("token_address").notNull(),
+  tokenDecimals: integer("token_decimals").notNull(),
+  /** Atomic units. */
+  amount: numeric("amount", { precision: 78, scale: 0 }).notNull(),
+  router: text("router").notNull(),
+  /** Only `confirmed` moved money. `replaced` lost its nonce to another transaction. */
+  status: text("status", { enum: ["sent", "confirmed", "reverted", "replaced"] }).notNull(),
+  txHash: text("tx_hash").notNull().unique(),
+  nonce: integer("nonce").notNull(),
+  /** Kept so that a retry sends the very same transaction. */
+  rawTransaction: text("raw_transaction").notNull(),
+  createdAt: createdAt(),
+  confirmedAt: time("confirmed_at"),
+});
+
 /** Every x402 payment. Only `settled` rows count as revenue. */
 export const payments = pgTable(
   "payments",
@@ -81,6 +101,10 @@ export const payments = pgTable(
     discountBps: integer("discount_bps").notNull(),
     hours: integer("hours").notNull(),
     payTo: text("pay_to").notNull(),
+    /** Part of `amount` owed to FeeBurnRouter, fixed when the payment is made. */
+    marginAmount: numeric("margin_amount", { precision: 78, scale: 0 }).notNull().default("0"),
+    /** The forward that covers the margin. Null while it is due. */
+    marginForwardId: uuid("margin_forward_id").references(() => marginForwards.id),
     /** Identifies the signed authorization, so it can only be used once. */
     authorizationId: text("authorization_id").notNull(),
     status: paymentStatus("status").notNull(),
@@ -95,6 +119,7 @@ export const payments = pgTable(
     uniqueIndex("payments_authorization_idx").on(t.authorizationId),
     uniqueIndex("payments_tx_idx").on(t.chainId, t.txHash),
     index("payments_status_idx").on(t.status, t.settledAt),
+    index("payments_margin_idx").on(t.marginForwardId),
   ],
 );
 

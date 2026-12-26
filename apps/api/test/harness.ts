@@ -14,10 +14,12 @@ import { loadApiConfig } from "../src/config.ts";
 import { migrationsFolder, type Database } from "../src/db/client.ts";
 import * as schema from "../src/db/schema.ts";
 import type { Facilitator } from "../src/facilitator.ts";
+import type { ForwardStatus, TreasuryWallet } from "../src/treasury.ts";
 import { buildApp } from "../src/http/app.ts";
 import { createServices } from "../src/services.ts";
 
 export const TREASURY = "0x00000000000000000000000000000000000000aA";
+export const ROUTER = "0x00000000000000000000000000000000000000bB";
 export const CLACK = "0x00000000000000000000000000000000000000cC";
 export const NVDAC = "0x00000000000000000000000000000000000000dd";
 
@@ -199,6 +201,28 @@ export class FakeFacilitator implements Facilitator {
   }
 }
 
+/** A treasury whose transactions do what the test says. */
+export class FakeTreasury implements TreasuryWallet {
+  readonly signed: { token: Address; amount: bigint }[] = [];
+  readonly sent: Hex[] = [];
+  result: ForwardStatus = "confirmed";
+  failSign = false;
+  onSend: () => void = () => {};
+  async signForward(token: Address, amount: bigint) {
+    if (this.failSign) throw new Error("insufficient balance");
+    this.signed.push({ token, amount });
+    const raw = `0x${randomBytes(32).toString("hex")}` as const;
+    return { hash: raw, raw, nonce: this.signed.length };
+  }
+  async send(raw: Hex) {
+    this.sent.push(raw);
+    this.onSend();
+  }
+  async status() {
+    return this.sent.length ? this.result : "pending";
+  }
+}
+
 export async function setup(env: Record<string, string> = {}) {
   const config = loadApiConfig({
     DATABASE_URL: "unused",
@@ -217,8 +241,9 @@ export async function setup(env: Record<string, string> = {}) {
   const driver = new FakeDriver();
   const chain = new FakeChain();
   const facilitator = new FakeFacilitator();
+  const treasury = new FakeTreasury();
   const services = createServices({
-    config, db, driver: driver as unknown as RuntimeDriver, chain, facilitator,
+    config, db, driver: driver as unknown as RuntimeDriver, chain, facilitator, treasury,
   });
   const app = await buildApp(services);
   cleanups.push(() => app.close());
@@ -263,7 +288,7 @@ export async function setup(env: Record<string, string> = {}) {
     });
     return id;
   };
-  return { config, db, driver, chain, facilitator, services, app, wallet, call, desktop };
+  return { config, db, driver, chain, facilitator, treasury, services, app, wallet, call, desktop };
 }
 export type Harness = Awaited<ReturnType<typeof setup>>;
 export type Wallet = ReturnType<Harness["wallet"]>;

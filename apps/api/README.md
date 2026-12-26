@@ -21,13 +21,24 @@ To act as a particular wallet by hand, `pnpm --filter @clack/api token 0xYourWal
 
 ## Charging for desktops
 
-Set `X402_ENFORCE=true` and `TREASURY_ADDRESS`. On Base Sepolia the public facilitator at x402.org works without an account. It does not support Base Mainnet, so there you need either another `X402_FACILITATOR_URL` or `X402_FACILITATOR_PRIVATE_KEY`, a wallet with a little ETH that submits payments itself.
+Set `X402_ENFORCE=true` and `TREASURY_ADDRESS`, a wallet you control. On Base Sepolia the public facilitator at x402.org works without an account. It does not support Base Mainnet, so there you need either another `X402_FACILITATOR_URL` or `X402_FACILITATOR_PRIVATE_KEY`, a wallet with a little ETH that submits payments itself.
 
 - A quote is signed by the server, lasts five minutes and is valid for one purchase. A payment can be used once.
 - A new desktop is started before the payment is settled, so a failed start costs nothing. A renewal is settled first; if the desktop then fails to start, the worker retries and the hour counts from when it is up.
 - The transfer is checked on Base, not taken on the facilitator's word. Stats and receipts only show confirmed transfers.
 - A payment with status `unknown` in the `payments` table means the facilitator never answered. Check it by hand.
 - NVDAc and ANTc are offered once their address is set and Uniswap v3 can price them. To use another source, pass a `QuoteAdapter` to `createServices`.
+
+## Where the rent goes
+
+All rent is paid to `TREASURY_ADDRESS`. `PROTOCOL_MARGIN_BPS` of each payment, 2500 (25%) by default, is forwarded to `FeeBurnRouter` with `accrueAndSplit`. The rest stays in the treasury to pay for hosting.
+
+Forwarding needs `FEE_BURN_ROUTER_ADDRESS`, and `TREASURY_PRIVATE_KEY` with a little ETH for gas. Until both are set, margins are recorded as due and are forwarded later. The share is fixed when a payment is made, so changing the setting does not affect earlier ones.
+
+- Only payments confirmed on Base are forwarded, in one batch per token once `MARGIN_FORWARD_MIN_USD` has built up.
+- The signed transaction is stored before it is sent, and a retry sends the same one. A crash cannot forward a margin twice.
+- `/v1/stats` shows what was forwarded and what is due; `/v1/receipts` links the transactions.
+- The key makes the treasury a hot wallet. Move earnings to a safer wallet regularly, but leave the margin that is due.
 
 ## Takeover
 

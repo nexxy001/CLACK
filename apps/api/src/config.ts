@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { getAddress, isAddress, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
 const flag = (fallback: boolean) =>
@@ -17,6 +18,14 @@ const privateKey = z
   .string()
   .regex(/^0x[0-9a-fA-F]{64}$/, "must be a 0x-prefixed 32-byte key")
   .transform((value) => value as Hex);
+/** A dollar amount, read as millionths. */
+const dollars = (fallback: string, minMicros: number) =>
+  z
+    .string()
+    .regex(/^\d{1,4}(\.\d{1,6})?$/, "must be a dollar amount such as 0.10")
+    .default(fallback)
+    .transform((value) => Math.round(Number(value) * 1_000_000))
+    .refine((micros) => micros >= minMicros, "is too small");
 const origin = z.url({ protocol: /^https?$/ }).transform((value) => value.replace(/\/+$/, ""));
 
 const tiersSchema = z.array(
@@ -58,18 +67,16 @@ const schema = z.object({
 
   X402_ENFORCE: flag(true),
   TREASURY_ADDRESS: address.optional(),
+  TREASURY_PRIVATE_KEY: privateKey.optional(),
+  PROTOCOL_MARGIN_BPS: int(2500, 0, 10_000),
+  MARGIN_FORWARD_MIN_USD: dollars("1", 0),
   FEE_BURN_ROUTER_ADDRESS: address.optional(),
   FEE_BURN_ROUTER_START_BLOCK: int(0, 0, Number.MAX_SAFE_INTEGER),
   X402_FACILITATOR_URL: origin.default("https://x402.org/facilitator"),
   X402_FACILITATOR_API_KEY: z.string().optional(),
   X402_FACILITATOR_PRIVATE_KEY: privateKey.optional(),
 
-  DESKTOP_HOURLY_USD: z
-    .string()
-    .regex(/^\d{1,4}(\.\d{1,6})?$/, "must be a dollar amount such as 0.10")
-    .default("0.10")
-    .transform((value) => Math.round(Number(value) * 1_000_000))
-    .refine((micros) => micros > 0, "must be above zero"),
+  DESKTOP_HOURLY_USD: dollars("0.10", 1),
   BASE_MAX_DESKTOPS: int(2, 1, 1000),
   CLACK_DISCOUNT_TIERS: z
     .string()
@@ -106,14 +113,26 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
   const e = parsed.data;
   const production = e.NODE_ENV === "production";
   const mainnet = e.CLACK_NETWORK === "base";
-  const payTo = e.FEE_BURN_ROUTER_ADDRESS ?? e.TREASURY_ADDRESS;
+  const payTo = e.TREASURY_ADDRESS;
 
   const fail = (message: string): never => {
     throw new Error(`Invalid configuration: ${message}`);
   };
   if (!e.X402_ENFORCE && production) fail("X402_ENFORCE=false is refused in production");
   if (e.X402_ENFORCE && !payTo) {
-    fail("X402_ENFORCE=true needs TREASURY_ADDRESS (or FEE_BURN_ROUTER_ADDRESS) to be paid to");
+    fail("X402_ENFORCE=true needs TREASURY_ADDRESS to be paid to");
+  }
+  if (payTo && payTo === e.FEE_BURN_ROUTER_ADDRESS) {
+    fail("TREASURY_ADDRESS must be your own wallet. The router cannot return funds for hosting");
+  }
+  if (e.TREASURY_PRIVATE_KEY) {
+    if (privateKeyToAccount(e.TREASURY_PRIVATE_KEY).address !== payTo) {
+      fail("TREASURY_PRIVATE_KEY does not belong to TREASURY_ADDRESS");
+    }
+    // Both would send transactions and take each other's nonces.
+    if (e.TREASURY_PRIVATE_KEY.toLowerCase() === e.X402_FACILITATOR_PRIVATE_KEY?.toLowerCase()) {
+      fail("X402_FACILITATOR_PRIVATE_KEY must be a different wallet than the treasury");
+    }
   }
   if (
     e.X402_ENFORCE &&
@@ -160,7 +179,11 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
           : "0x8004A818BFB912233c491871b3d84c89A494BD9e",
       ),
     enforcePayment: e.X402_ENFORCE,
+    /** The treasury. Receives all rent and forwards the margin to the router. */
     payTo,
+    treasuryKey: e.TREASURY_PRIVATE_KEY,
+    marginBps: e.PROTOCOL_MARGIN_BPS,
+    marginForwardMinMicros: e.MARGIN_FORWARD_MIN_USD,
     burnRouter: e.FEE_BURN_ROUTER_ADDRESS,
     burnStartBlock: e.FEE_BURN_ROUTER_START_BLOCK,
     facilitatorUrl: e.X402_FACILITATOR_URL,

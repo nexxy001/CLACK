@@ -117,13 +117,13 @@ export function createRoutes(services: Services, operations: Operations): Route[
     }),
     route({
       method: "GET", path: "/v1/stats", id: "getStats", tag: "Public", access: "public",
-      summary: "Active desktops, billed hours, confirmed revenue and $CLACK burned",
+      summary: "Active desktops, billed hours, confirmed revenue, protocol margin and $CLACK burned",
       response: open,
       handle: () => stats.stats(),
     }),
     route({
       method: "GET", path: "/v1/receipts", id: "listReceipts", tag: "Public", access: "public",
-      summary: "Recent rental and burn transactions confirmed on Base",
+      summary: "Recent rental, margin and burn transactions confirmed on Base",
       query: z.object({ limit: z.coerce.number().int().min(1).max(100).default(25) }),
       response: open,
       handle: ({ query }) => stats.receipts(query.limit),

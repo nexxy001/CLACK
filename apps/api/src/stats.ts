@@ -3,13 +3,21 @@ import { formatUnits } from "viem";
 import type { Chain } from "./chain.ts";
 import type { ApiConfig } from "./config.ts";
 import type { Database } from "./db/client.ts";
-import { burns, chainCursors, desktops, payments } from "./db/schema.ts";
+import { burns, chainCursors, desktops, marginForwards, payments } from "./db/schema.ts";
+import { marginDue, sumAsText } from "./margins.ts";
 import { usd } from "./pricing.ts";
 
 /** Public RPCs cap how many blocks one log query may span. */
 const BLOCK_RANGE = 2000;
 const RANGES_PER_RUN = 20;
 const CONFIRMATIONS = 10;
+
+/** Totals per token. Tokens nobody has paid with yet show 0. */
+function byToken(rows: { symbol: string; decimals: number; amount: string | null }[]) {
+  const totals: Record<string, string> = { USDC: "0", NVDAc: "0", ANTc: "0" };
+  for (const { symbol, decimals, amount } of rows) totals[symbol] = formatUnits(BigInt(amount ?? 0), decimals);
+  return totals;
+}
 
 /** Public numbers, read only from Postgres and Base. Zero means zero. */
 export class StatsService {
@@ -33,8 +41,8 @@ export class StatsService {
   }
 
   async stats() {
-    const { chainId, protocolToken } = this.#config;
-    const [active, billed, revenue, burned] = await Promise.all([
+    const { chainId, protocolToken, marginBps, burnRouter } = this.#config;
+    const [active, billed, revenue, burned, forwarded, due] = await Promise.all([
       this.#db
         .select({ n: count() })
         .from(desktops)
@@ -56,11 +64,25 @@ export class StatsService {
         .select({ amount: sum(burns.amount), n: count() })
         .from(burns)
         .where(eq(burns.chainId, chainId)),
+      this.#db
+        .select({
+          symbol: marginForwards.tokenSymbol,
+          decimals: marginForwards.tokenDecimals,
+          amount: sumAsText(marginForwards.amount),
+        })
+        .from(marginForwards)
+        .where(and(eq(marginForwards.chainId, chainId), eq(marginForwards.status, "confirmed")))
+        .groupBy(marginForwards.tokenSymbol, marginForwards.tokenDecimals),
+      this.#db
+        .select({
+          symbol: payments.tokenSymbol,
+          decimals: payments.tokenDecimals,
+          amount: sumAsText(payments.marginAmount),
+        })
+        .from(payments)
+        .where(marginDue(this.#config))
+        .groupBy(payments.tokenSymbol, payments.tokenDecimals),
     ]);
-    const byToken: Record<string, string> = { USDC: "0", NVDAc: "0", ANTc: "0" };
-    for (const { symbol, decimals, amount } of revenue) {
-      byToken[symbol] = formatUnits(BigInt(amount ?? 0), decimals);
-    }
     const burnedUnits = BigInt(burned[0]?.amount ?? 0);
     const decimals = burnedUnits && protocolToken ? await this.#chain.tokenDecimals(protocolToken) : 0;
     return {
@@ -68,7 +90,14 @@ export class StatsService {
       activeDesktops: active[0]?.n ?? 0,
       totalBilledHours: Number(billed[0]?.hours ?? 0),
       totalPayments: billed[0]?.n ?? 0,
-      revenue: { usd: usd(Number(billed[0]?.micros ?? 0)), byToken },
+      revenue: { usd: usd(Number(billed[0]?.micros ?? 0)), byToken: byToken(revenue) },
+      /** Share of the rent that goes from the treasury to FeeBurnRouter. */
+      protocolMargin: {
+        percent: marginBps / 100,
+        router: burnRouter ?? null,
+        forwarded: byToken(forwarded),
+        due: byToken(due),
+      },
       burn: {
         token: "$CLACK",
         tokenAddress: protocolToken ?? null,
@@ -82,13 +111,19 @@ export class StatsService {
   async receipts(limit: number) {
     const { chainId, explorerUrl, protocolToken } = this.#config;
     const link = (hash: string) => `${explorerUrl}/tx/${hash}`;
-    const [rentals, burnRows] = await Promise.all([
+    const [rentals, burnRows, forwards] = await Promise.all([
       this.#db.select().from(payments).where(this.#confirmed).orderBy(desc(payments.settledAt)).limit(limit),
       this.#db
         .select()
         .from(burns)
         .where(eq(burns.chainId, chainId))
         .orderBy(desc(burns.blockNumber), desc(burns.logIndex))
+        .limit(limit),
+      this.#db
+        .select()
+        .from(marginForwards)
+        .where(and(eq(marginForwards.chainId, chainId), eq(marginForwards.status, "confirmed")))
+        .orderBy(desc(marginForwards.confirmedAt))
         .limit(limit),
     ]);
     const decimals = burnRows.length && protocolToken ? await this.#chain.tokenDecimals(protocolToken) : 0;
@@ -105,6 +140,14 @@ export class StatsService {
         blockNumber: p.blockNumber as number,
         explorerUrl: link(p.txHash as string),
         settledAt: (p.settledAt as Date).toISOString(),
+      })),
+      marginForwards: forwards.map((f) => ({
+        token: f.tokenSymbol,
+        amount: formatUnits(BigInt(f.amount), f.tokenDecimals),
+        router: f.router,
+        txHash: f.txHash,
+        explorerUrl: link(f.txHash),
+        confirmedAt: (f.confirmedAt as Date).toISOString(),
       })),
       burns: burnRows.map((b) => ({
         amount: formatUnits(BigInt(b.amount), decimals),

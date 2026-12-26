@@ -18,6 +18,10 @@ await app.listen({ host: config.host, port: config.port });
 const stopWorker = startWorker(services);
 if (!config.enforcePayment) app.log.warn("X402_ENFORCE=false: desktops are free. For local testing only");
 
+if (config.enforcePayment && config.burnRouter && !config.treasuryKey) {
+  app.log.warn("TREASURY_PRIVATE_KEY is not set: the protocol margin is recorded but not forwarded");
+}
+
 let stopping = false;
 async function stop() {
   if (stopping) return;

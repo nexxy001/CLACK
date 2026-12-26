@@ -14,6 +14,7 @@ import type { Database } from "./db/client.ts";
 import { payments } from "./db/schema.ts";
 import { ApiError, PaymentRequiredError } from "./errors.ts";
 import type { Facilitator } from "./facilitator.ts";
+import { marginOf } from "./margins.ts";
 import { usd, type PaymentToken, type PricingService, type TokenSymbol } from "./pricing.ts";
 import type { Signer } from "./signing.ts";
 
@@ -232,6 +233,7 @@ export class PaymentService {
         discountBps: quote.discountBps,
         hours: LEASE_HOURS,
         payTo: lower(quote.payTo),
+        marginAmount: marginOf(BigInt(quote.amount), this.#config.marginBps).toString(),
         authorizationId: `${this.#config.chainId}:${lower(quote.asset)}:${from}:${nonce}`,
         status: "verified",
       })

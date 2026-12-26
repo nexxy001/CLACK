@@ -7,11 +7,13 @@ import { DesktopService } from "./desktops.ts";
 import { createFacilitator, type Facilitator } from "./facilitator.ts";
 import { LeaseWorker } from "./leases.ts";
 import { LivenessService } from "./liveness.ts";
+import { MarginService } from "./margins.ts";
 import { PaymentService } from "./payments.ts";
 import { PricingService, type QuoteAdapter } from "./pricing.ts";
 import { Signer } from "./signing.ts";
 import { StatsService } from "./stats.ts";
 import { TakeoverService } from "./takeover.ts";
+import { BaseTreasuryWallet, type TreasuryWallet } from "./treasury.ts";
 import { EventService } from "./webhooks.ts";
 
 export type Services = ReturnType<typeof createServices>;
@@ -24,6 +26,7 @@ export function createServices(options: {
   chain?: Chain;
   facilitator?: Facilitator;
   quotes?: QuoteAdapter;
+  treasury?: TreasuryWallet;
 }) {
   const { config, db, driver } = options;
   const chain = options.chain ?? new BaseChain(config);
@@ -43,6 +46,13 @@ export function createServices(options: {
   });
   const leases = new LeaseWorker({ db, driver, desktops, archiveAfterMs: config.archiveAfterMs });
   const liveness = new LivenessService({ config, db, driver });
+  const { treasuryKey, burnRouter } = config;
+  const wallet =
+    options.treasury ??
+    (treasuryKey && burnRouter
+      ? new BaseTreasuryWallet({ config, key: treasuryKey, router: burnRouter })
+      : undefined);
+  const margins = new MarginService({ config, db, wallet });
   const stats = new StatsService({ config, db, chain });
-  return { config, db, chain, signer, events, auth, pricing, payments, takeover, desktops, leases, liveness, stats };
+  return { config, db, chain, signer, events, auth, pricing, payments, takeover, desktops, leases, liveness, stats, margins };
 }

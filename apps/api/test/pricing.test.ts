@@ -1,3 +1,4 @@
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vitest";
 import { loadApiConfig } from "../src/config.ts";
 import { PricingService } from "../src/pricing.ts";
@@ -94,6 +95,23 @@ describe("configuration", () => {
     expect(() => loadApiConfig(base)).toThrow(/TREASURY_ADDRESS/);
     expect(() => loadApiConfig({ ...base, X402_ENFORCE: "false", NODE_ENV: "production" })).toThrow(/production/);
     expect(() => loadApiConfig({ ...base, TREASURY_ADDRESS: WALLET, CLACK_NETWORK: "base" })).toThrow(/facilitator/);
+  });
+  it("pays rent to the treasury, never straight to the router", () => {
+    const router = "0x2222222222222222222222222222222222222222";
+    expect(() => loadApiConfig({ ...base, FEE_BURN_ROUTER_ADDRESS: router })).toThrow(/TREASURY_ADDRESS/);
+    expect(() => loadApiConfig({ ...base, TREASURY_ADDRESS: WALLET, FEE_BURN_ROUTER_ADDRESS: WALLET })).toThrow(/your own wallet/);
+    expect(loadApiConfig({ ...base, TREASURY_ADDRESS: WALLET, FEE_BURN_ROUTER_ADDRESS: router })).toMatchObject({
+      payTo: WALLET, burnRouter: router, marginBps: 2500, marginForwardMinMicros: 1_000_000,
+    });
+    expect(() => loadApiConfig({ ...base, TREASURY_ADDRESS: WALLET, PROTOCOL_MARGIN_BPS: "10001" })).toThrow(/PROTOCOL_MARGIN_BPS/);
+  });
+  it("refuses a treasury key that does not fit", () => {
+    const key = generatePrivateKey();
+    const env = { ...base, TREASURY_PRIVATE_KEY: key };
+    expect(() => loadApiConfig({ ...env, TREASURY_ADDRESS: WALLET })).toThrow(/does not belong/);
+    const own = { ...env, TREASURY_ADDRESS: privateKeyToAccount(key).address };
+    expect(() => loadApiConfig(own)).not.toThrow();
+    expect(() => loadApiConfig({ ...own, X402_FACILITATOR_PRIVATE_KEY: key })).toThrow(/different wallet/);
   });
   it("selects USDC per network", () => {
     expect(loadApiConfig({ ...base, TREASURY_ADDRESS: WALLET })).toMatchObject({

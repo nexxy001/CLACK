@@ -5,7 +5,7 @@ Foundry contracts for Base Mainnet (8453) and Base Sepolia (84532).
 | Contract | What it does |
 |---|---|
 | `DesktopBillingRegistry` | Public record of desktops, their owners and ERC-8004 agents, x402 receipts and signed heartbeats. Holds no funds. |
-| `FeeBurnRouter` | Receives rent and splits it, by default 80% to buy back and burn $CLACK and 20% to permanent liquidity. |
+| `FeeBurnRouter` | Receives the protocol margin of the rent and splits it, by default 80% to buy back and burn $CLACK and 20% to permanent liquidity. |
 | `UniswapV3Adapter` | Runs the router's swaps and holds its liquidity. An Aerodrome adapter can be added behind the same `ISwapAdapter`. |
 
 ## Test
@@ -27,8 +27,8 @@ $env:FORK_RPC_URL = "https://base-sepolia-rpc.publicnode.com"; pnpm contracts:te
 
 ## How rent becomes burns
 
-1. x402 transfers rent to the router. The router is not called, so the money first shows as `pendingRevenue(token)`.
-2. `sync(token)`, open to anyone, splits it into `burnReserve` and `lpReserve`. Every unit is counted; a rounding remainder goes to liquidity. `accrueAndSplit` does the same for a caller who pays in directly. This needs no DEX.
+1. x402 pays rent to the treasury. The API forwards the protocol margin, 25% by default, with `accrueAndSplit`. The rest pays for hosting and never reaches the router.
+2. `accrueAndSplit` divides the margin into `burnReserve` and `lpReserve`. Every unit is counted; a rounding remainder goes to liquidity. This needs no DEX. Tokens transferred here directly show as `pendingRevenue(token)` until anyone calls `sync(token)`, which splits them the same way.
 3. Once $CLACK has a pool, the keeper calls `executeBuybackAndBurn` and `allocateLp`. Both sync first and need a deadline and non-zero minimums, which must come from an offchain quote.
 
 `allocateLp` swaps half of the amount for $CLACK and pairs it with the rest. Unused rent returns to the reserve and unused $CLACK is burned. The position has no withdraw function; `collectPoolFees`, open to anyone, sends its trading fees back to the router.
@@ -61,5 +61,5 @@ pnpm forge script script/DeployBase.s.sol --rpc-url base_sepolia --account clack
 Afterwards:
 
 1. If the owner is not the deployer, call `acceptOwnership()` on all three contracts from it.
-2. Put `FEE_BURN_ROUTER_ADDRESS`, `FEE_BURN_ROUTER_START_BLOCK` and `PROTOCOL_TOKEN_ADDRESS` in `.env` and restart the API. Rent then goes to the router.
+2. Put `FEE_BURN_ROUTER_ADDRESS`, `FEE_BURN_ROUTER_START_BLOCK` and `PROTOCOL_TOKEN_ADDRESS` in `.env` and restart the API. With `TREASURY_PRIVATE_KEY` set, it then forwards the protocol margin to the router.
 3. When the pool exists, call `setRoute(token, path, lpFee)` on the adapter for each payment token.

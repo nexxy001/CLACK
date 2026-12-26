@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { payments } from "../src/db/schema.ts";
 import { assertWebhookUrl, isPublicAddress, webhookSignature } from "../src/webhooks.ts";
 import { desktopIdHash } from "../src/liveness.ts";
-import { onCleanup, setup, TREASURY } from "./harness.ts";
+import { onCleanup, ROUTER, setup } from "./harness.ts";
 
 describe("public endpoints", () => {
   it("report honest zeros when nothing has happened", async () => {
@@ -35,7 +35,7 @@ describe("public endpoints", () => {
   });
 
   it("index burns from Base once and add them up", async () => {
-    const h = await setup({ FEE_BURN_ROUTER_ADDRESS: TREASURY });
+    const h = await setup({ FEE_BURN_ROUTER_ADDRESS: ROUTER });
     h.chain.burns = [
       { txHash: "0xaa", logIndex: 0, blockNumber: 100, amount: 5n * 10n ** 18n },
       { txHash: "0xbb", logIndex: 1, blockNumber: 4500, amount: 25n * 10n ** 17n },
